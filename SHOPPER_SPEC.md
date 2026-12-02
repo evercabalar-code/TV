@@ -150,3 +150,36 @@ Following and fading the same trigger both lose by about the cost of the trade (
 edge of these clock and pattern triggers is about zero. Hour-of-day drift by currency shows large, stable effects only at
 16:00–18:00 New York, the daily rollover; outside it the largest stable drift is about 1/100 of a daily range per hour
 against a cost of 5–10/100, so it is not tradable. The rollover effect is most likely quote-spread widening in the data.
+
+## 9. Addendum: carry, and the replay of George's v28 process (research/lab4_carry.py, lab5_v28.py; report5.txt, report6.txt)
+
+**Carry (BIS policy rates, all 28 pairs, 2004–2026).** Sharpe ratio per period, train / validation / test:
+
+| Rule | Price move only | Price + full interest |
+|---|---|---|
+| Every pair toward the higher yielder | −0.22 / −0.32 / +0.03 | +0.17 / −0.02 / +0.55 |
+| Differential above 1% | −0.03 / −0.61 / −0.16 | +0.38 / −0.28 / +0.41 |
+| 2 highest vs 2 lowest yielding currencies | +0.16 / −0.02 / −0.02 | +0.48 / +0.28 / +0.48 |
+
+The return of carry is the interest itself, earned by holding overnight; the price move adds nothing. Held only
+03:00–16:00 or 08:00–16:00 New York it is negative in train and validation. An account that is flat every afternoon cannot collect it,
+and a retail swap pays less than the full differential used here.
+
+**v28 replay (pivots, origins and trigger logic copied from live_scan_v28.py; 32 instruments).**
+
+| Entry pair | Triggers | Pass D+4H structure | Pass stop ≥ 40× spread | Pass all gates | Qualified per week |
+|---|---|---|---|---|---|
+| 1h-5m (12 weeks) | 1,978 | 38% | 1% | 2 | 0.17 |
+| 4h-15m (12 weeks) | 524 | 37% | 2% | 4 | 0.34 |
+| Daily-30m (11 weeks) | 48 | 27% | 0% | 0 | 0 |
+| Daily-1h (142 weeks) | 661 | 14% | 6% | 5 | 0.04 |
+| Weekly-4h (122 weeks) | 118 | 1% | 15% | 0 | 0 |
+
+The wick-based stop is a median 3.0–9.0× spread, so the 40× rule rejects 85–100% of triggers. Across all triggers the entry candle
+reaches +1R before −1R 40–52% of the time and +2R 30–38% (coin flip: 50% / 33%); cost averages 0.18–0.35R per trade on those stops.
+
+Redesign tested: stop beyond the origin by 0.5 ATR of the bias timeframe, reject under 20× spread, other gates unchanged.
+4h-15m: 58 qualified trades (4.9 a week), median stop 29× spread, −0.06R (2R target) to +0.02R (1R target) per trade.
+Daily-1h: 52 trades, about +0.03R to +0.06R, t 0.3. The rejections are fixed; the expectancy is break-even, not positive.
+`live_scan_v29.py` is v28 with exactly that change; it compiles but was not run here because its helper modules
+(`live_scan_v27`, `live_scan_v2`, `forward_look`) were not uploaded.

@@ -1,0 +1,14 @@
+CARRY on all 28 pairs, daily, net of costs. Per period: Sharpe on PRICE ONLY, Sharpe on price + full interest, avg pairs held
+     rule                                                 | TRAIN  price total  n |            VALID |             TEST
+     every pair, toward the higher-yielding currency      | -0.22 +0.17 24.6 | -0.32 -0.02 21.5 | +0.03 +0.55 21.6
+     only pairs with a differential above 1%              | -0.03 +0.38 17.1 | -0.61 -0.28 11.2 | -0.16 +0.41 14.0
+     only pairs with a differential above 2%              | -0.04 +0.38 12.0 | -0.40 -0.02  2.9 | -0.21 +0.38  8.2
+     differential > 1% AND 60-day trend agrees            | -0.15 +0.24  8.6 | -0.70 -0.38  5.6 | -0.32 +0.16  7.4
+     differential > 1% AND 60-day trend DISAGREES         | +0.01 +0.37  7.8 | -0.20 +0.06  5.6 | -0.00 +0.47  6.6
+     differential > 1% AND last 5 days went against carry (dip) | -0.20 +0.15  8.0 | -0.54 -0.27  5.6 | -0.58 -0.11  6.7
+     toward the currency whose rate advantage GREW in 60 days | -0.46 -0.44 12.1 | +0.10 +0.10  9.2 | -0.42 -0.27 14.7
+     60-day trend only (no carry) - control               | +0.16 +0.21 28.0 | -0.54 -0.55 28.0 | -0.44 -0.39 28.0
+     basket: 2 highest-yield vs 2 lowest-yield currencies | +0.16 +0.48  3.3 | -0.02 +0.28  3.9 | -0.02 +0.48  3.9
+
+INTRADAY carry direction (what an account that is flat by 1:45 PM PT can capture): 1h data, 2024-26, in units of the average daily range
+     rule (New York time)                                       |      TRAIN  n  win  avg  t |                   VALIDATE |                       TEST

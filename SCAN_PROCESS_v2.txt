@@ -1,0 +1,59 @@
+GEORGE'S SCAN PROCESS v2 (redone 2026-12-02; replaces the v1 process sheet)
+Evidence for every change: research/report6.txt (replay of the v28 code on 28 FX pairs + gold, silver, Nasdaq, Dow).
+
+WHY v1 REJECTED ALMOST EVERYTHING
+- The stop was the entry candle's wick + 0.1 ATR of the ENTRY timeframe. On 4h-15m that is a median 4.2x spread
+  (a quarter of triggers sit on the 3x floor).
+- The bot then required the stop to be at least 40x spread. 2% of 4h-15m triggers pass; 1% on 1h-5m; 0% on Daily-30m.
+- With the Daily+4H structure gate (37% pass) on top, the live 4h-15m lane qualified 4 trades in 12 weeks across
+  32 instruments. Weekly-4H and Daily-30m qualified none at all.
+- Two different numbers measured the same thing: "cost under 5% of stop" (= 20x spread) and "stop at least 40x spread".
+- Every pair rates Low confidence, so the default "High or Medium only" also rejects everything and the choice falls
+  back to you. In the trade log the override / off-rule trades lost $331.
+
+1. DATA (unchanged)
+- Candles per symbol per lane timeframe. Forex uses spot. Gold, silver and indices use futures and are shifted to
+  the Match-Trader spot price before any order.
+
+2. TOP-DOWN BIAS (unchanged, one clarification)
+- Pairs kept: 4H->15m and Daily->1H.
+- Pairs retired: Weekly->4H (0 qualifiers in 2.8 years: a weekly origin almost never agrees with the 4H structure),
+  Daily->30m (0 in 12 weeks), 1H->5m (cost is a third of the stop even after the fix).
+- Daily and 4H last break of structure must both agree with the trade side. No counter-trend trades.
+
+3. WHAT I LOOK FOR (unchanged)
+- Origin: higher-timeframe swing low (high) that started an impulse of at least 1.5 ATR and broke the prior swing.
+- First return: the first entry-timeframe candle that reaches the origin zone (level +/- 0.25 bias ATR).
+- Entry candle: wicks in and closes back on the right side. A close through the level kills the origin.
+- Skip: already-swept levels, entries more than 1R past the trigger, the 2 PM PT rollover hour.
+
+4. THE ONE STOP RULE (changed)
+- Stop = origin level minus (long) or plus (short) 0.5 x ATR14 of the BIAS timeframe. The stop belongs to the
+  level, not to the candle.
+- Reject only if that stop is under 20x spread. This is the same test as "cost under 5% of the stop"; there is no
+  second threshold and nothing is widened.
+- On 4h-15m the stop is now a median 29x spread and 37% of triggers pass the size test (was 2%).
+- Target stays 2R. With the 1:45 PM PT close most trades end at the close, not at the target; a 1R target tested
+  the same within noise.
+
+5. LANES
+- v29 4h-15m: about 5 qualifying triggers a week across the 32 instruments (was 0.3).
+- v29 Daily-1H: about 1 every 3 weeks.
+- Gold AMD 5m and the line lanes: not changed here. The line lane's own tested result (+0.01R on GBPAUD 45m) is zero.
+
+6. FILTER AND CONFIDENCE (changed)
+- Drop the High/Medium/Low label as an entry gate. It rates every pair Low, so it is not selecting anything.
+- A row either passes every gate (qualified) or it does not. No picking among non-qualified rows.
+
+7. RISK CHECK (unchanged)
+- $50 per trade ($75 on XAU/NAS), $300 session stop, $400 daily limit, $8,800 floor. No hedging. Master only.
+- Market entry, SL/TP with the order, report price, quantity and ID after the fill.
+- Every order has a stop. No add-ons to an open position.
+
+WHAT THIS DOES AND DOES NOT FIX
+- It fixes the rejections: the parameters no longer contradict each other.
+- It does not make the setup profitable. In the replay the entry candle reaches +1R before -1R 49% of the time and
+  +2R 32% of the time, the same as a coin flip (50% / 33%). v1 lost about 0.33R per trigger because costs were a
+  third of the tiny stop. v2 costs about 0.03R per trade, so the expected result is about break-even:
+  4h-15m 58 trades, -0.06R to +0.02R each; Daily-1H 52 trades, about +0.03R each. Neither is statistically above zero.
+- Run v29 log-only next to v28 for at least 100 qualified rows before sizing it up.
