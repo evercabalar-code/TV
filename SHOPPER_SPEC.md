@@ -183,3 +183,10 @@ Redesign tested: stop beyond the origin by 0.5 ATR of the bias timeframe, reject
 Daily-1h: 52 trades, about +0.03R to +0.06R, t 0.3. The rejections are fixed; the expectancy is break-even, not positive.
 `live_scan_v29.py` is v28 with exactly that change; it compiles but was not run here because its helper modules
 (`live_scan_v27`, `live_scan_v2`, `forward_look`) were not uploaded.
+
+## 10. Data correction (2026-12-02)
+Yahoo's FX daily bars for 2022–2025 carry close = open on 77–97% of days (found during the Points Boxes replay). Such closes are now
+replaced by the next bar's open in `research/lab.py` and `shopper_model.py`, and the daily FX tests were re-run. Conclusions are unchanged:
+index dip-buy +0.110R / +0.035R / +0.150R (futures data were not affected); FX-cross stretch fade +0.043R / +0.009R / +0.073R (was +0.044 /
++0.025 / +0.070, still not significant); no other daily FX setup positive in both train and validation with a positive test. Carry and
+currency-strength conclusions are also unchanged. Intraday tests use the 1h and lower files, which do not have this fault.

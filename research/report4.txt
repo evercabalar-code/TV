@@ -41,16 +41,16 @@ typical one-way cost for comparison: about 5-10 (x100 ATRd) per trade on a singl
 
 C. CURRENCY STRENGTH (8 currencies ranked; trade strongest vs weakest as ONE pair). Daily data, TRAIN<2016 | VALID 2016-20 | TEST 2021-26
      rule (return in units of the pair volatility over the hold) |      TRAIN  n  win  avg  t |                   VALIDATE |                       TEST
-     FOLLOW strength: rank on 1d, hold 1d                       |  2452  47.0% -0.043 t -2.0 |  1305  47.9% -0.060 t -2.2 |  1537  47.7% -0.074 t -2.7
-     FADE strength: rank on 1d, hold 1d                         |  2452  49.8% -0.016 t -0.8 |  1305  49.3% -0.016 t -0.6 |  1537  48.0% -0.013 t -0.5
-     FOLLOW strength: rank on 5d, hold 5d                       |   489  48.5% -0.012 t -0.2 |   261  48.7% -0.099 t -1.7 |   306  50.7% -0.021 t -0.4
-     FADE strength: rank on 5d, hold 5d                         |   489  49.9% -0.014 t -0.3 |   261  49.4% +0.066 t +1.1 |   306  48.0% -0.017 t -0.3
-     FOLLOW strength: rank on 20d, hold 5d                      |   483  45.3% -0.070 t -1.5 |   261  46.0% -0.020 t -0.3 |   306  42.8% -0.139 t -2.2
-     FADE strength: rank on 20d, hold 5d                        |   483  53.4% +0.044 t +0.9 |   261  50.6% -0.017 t -0.3 |   306  54.6% +0.101 t +1.6
-     FOLLOW strength: rank on 60d, hold 20d                     |   117  53.0% +0.121 t +1.1 |    65  40.0% -0.164 t -1.3 |    76  51.3% -0.088 t -0.7
-     FADE strength: rank on 60d, hold 20d                       |   117  47.0% -0.133 t -1.2 |    65  58.5% +0.148 t +1.2 |    76  47.4% +0.069 t +0.6
-     FOLLOW strength: rank on 250d, hold 20d                    |    98  48.0% +0.043 t +0.4 |    66  43.9% -0.088 t -0.6 |    75  54.7% -0.065 t -0.4
-     FADE strength: rank on 250d, hold 20d                      |    98  52.0% -0.055 t -0.6 |    66  51.5% +0.071 t +0.5 |    75  45.3% +0.047 t +0.3
+     FOLLOW strength: rank on 1d, hold 1d                       |  2453  49.0% +0.029 t +1.4 |  1305  48.6% -0.023 t -0.8 |  1537  49.6% +0.025 t +0.8
+     FADE strength: rank on 1d, hold 1d                         |  2453  44.7% -0.089 t -4.1 |  1305  46.1% -0.053 t -1.9 |  1537  44.7% -0.110 t -3.8
+     FOLLOW strength: rank on 5d, hold 5d                       |   489  49.1% +0.011 t +0.2 |   261  47.9% -0.096 t -1.6 |   306  51.0% +0.003 t +0.0
+     FADE strength: rank on 5d, hold 5d                         |   489  49.9% -0.037 t -0.8 |   261  50.2% +0.063 t +1.1 |   306  47.7% -0.039 t -0.7
+     FOLLOW strength: rank on 20d, hold 5d                      |   483  46.2% -0.066 t -1.4 |   261  44.8% -0.049 t -0.8 |   306  42.8% -0.112 t -1.7
+KEEP FADE strength: rank on 20d, hold 5d                        |   483  52.0% +0.039 t +0.8 |   261  51.3% +0.013 t +0.2 |   306  54.9% +0.075 t +1.2
+     FOLLOW strength: rank on 60d, hold 20d                     |   117  52.1% +0.071 t +0.7 |    65  41.5% -0.165 t -1.3 |    76  55.3% -0.077 t -0.6
+     FADE strength: rank on 60d, hold 20d                       |   117  47.9% -0.083 t -0.8 |    65  56.9% +0.149 t +1.2 |    76  42.1% +0.058 t +0.4
+     FOLLOW strength: rank on 250d, hold 20d                    |    98  46.9% +0.015 t +0.2 |    66  45.5% -0.065 t -0.4 |    75  48.0% -0.084 t -0.6
+     FADE strength: rank on 250d, hold 20d                      |    98  53.1% -0.028 t -0.3 |    66  51.5% +0.048 t +0.3 |    75  50.7% +0.065 t +0.4
 
 D. INTRADAY STRENGTH: rank the 8 currencies 00:00->08:00 NY, trade strongest vs weakest 08:00->16:00 (1h data)
      rule (New York time)                                       |      TRAIN  n  win  avg  t |                   VALIDATE |                       TEST

@@ -219,6 +219,9 @@ def load(sym, tf):
     d = pd.read_parquet(f"{DATA}/{tf}/{sym}.parquet")[["t", "o", "h", "l", "c"]]
     if tf != "1d": d["t"] = d.t // TFSEC[tf] * TFSEC[tf]
     d = d.drop_duplicates("t").reset_index(drop=True)
+    if tf == "1d":      # Yahoo FX daily bars in 2022-2025 carry close == open; repair such closes with the next bar's open
+        bad = (d.c - d.o).abs() < 1e-9 * d.c; nxt = d.o.shift(-1)
+        d.loc[bad & nxt.notna(), "c"] = nxt[bad & nxt.notna()]; d["h"] = d[["h", "c"]].max(axis=1); d["l"] = d[["l", "c"]].min(axis=1)
     # bad-tick guard: a bar whose range is > 25x the rolling median range is a data error on Yahoo FX
     rng = (d.h - d.l); med = rng.rolling(200, min_periods=20).median().bfill()
     return d[(rng <= 25 * med) | (med <= 0)].reset_index(drop=True)

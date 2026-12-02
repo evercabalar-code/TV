@@ -26,7 +26,7 @@ train / validate / untouched-test split, net of spread + commission; see researc
       Typical trade: held 3 days, wins average +0.35R, losses average -0.56R, full stop-outs 12% of trades.
   ITEM 2  CROSS_STRETCH   status PROBATION (watch-only)     FX crosses (no USD leg), daily bars, both sides
       close stretched > 2.5 x ATR14 from the 24-day average -> fade it; stop 2 x ATR14; exit at a close back at the average
-      or after 24 bars. Tested: 2003-2015 +0.044R | 2016-2020 +0.025R | 2021-2026 +0.070R, win 53-58%, t-stats only ~1.1-1.3.
+      or after 24 bars. Tested: 2003-2015 +0.043R | 2016-2020 +0.009R | 2021-2026 +0.073R, win 53-56%, t-stats only 0.2-1.4.
       Positive in all three periods but too weak to trade for money yet: logged, never qualified.
   NOT ON THE LIST (tested, no edge after costs out of sample): line-chart base + limit (any stop / target), failed sweep of a
       swing, Asia-range sweep fade, 20/55-bar breakouts, RSI fades and trend pullbacks on FX majors, FX crosses, metals,
@@ -78,6 +78,8 @@ def clean(d, now=None):
     d = d.dropna(subset=["o", "h", "l", "c"]); d = d[(d.h >= d.l) & (d.l > 0)].drop_duplicates("t").sort_values("t").reset_index(drop=True)
     now = time.time() if now is None else now
     if len(d) and d.t.iloc[-1] + 86400 > now: d = d.iloc[:-1]
+    bad = (d.c - d.o).abs() < 1e-9 * d.c; nxt = d.o.shift(-1)       # Yahoo FX daily 2022-2025: close == open; use the next bar's open
+    d.loc[bad & nxt.notna(), "c"] = nxt[bad & nxt.notna()]; d["h"] = d[["h", "c"]].max(axis=1); d["l"] = d[["l", "c"]].min(axis=1)
     rng = d.h - d.l; med = rng.rolling(200, min_periods=20).median().bfill()
     return d[(rng <= 25 * med) | (med <= 0)].reset_index(drop=True)
 
