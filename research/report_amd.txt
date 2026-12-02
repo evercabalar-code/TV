@@ -1,0 +1,485 @@
+REPORT - AMD Gold Swing v1 (reference/amd_gold_swing_v1.pine) ported to Python and replayed on independent data
+Files: research/amd_port.py (port), research/amd_replay.py (replay, controls, hand-checks), research/amd_dl_duka.py + amd_build_duka.py
+(Dukascopy downloader / 5m builder).  Regenerate the body below with:  cd research && python3 amd_replay.py
+
+VERDICT IN ONE PARAGRAPH
+The claim (n=137, +0.261R net of 2x spread, OOS +0.247R) could be neither confirmed nor refuted.  Only 60 trading days of gold FUTURES
+were available; the script produced 10 trades on them: +0.020R per trade net of 2x spread, 40% winners, t = +0.04, 95% CI of the mean
+about [-0.84, +0.90].  That interval contains both zero and +0.261, so this sample says nothing either way.  The controls do not
+support the filter or the direction on this sample (unfiltered and flipped versions both scored HIGHER than the script), but they are
+just as far inside the noise.  No look-ahead or repaint was found in the Pine logic; three optimistic-fill / implementability issues
+were (section 4).
+
+1. DATA ACTUALLY OBTAINED
+ - GC_F 5m, Yahoo (COMEX gold futures): 13,381 bars, 2026-09-23 04:00 .. 2026-12-02 08:35 UTC, 51 Mon-Fri days, 48 with a valid Asia
+   range.  This is NOT XAUUSD spot: different feed and wicks, futures basis, 1h daily break.  The script itself refuses to run on
+   anything but XAUUSD/GOLD, so this replay is a proxy.
+ - Dukascopy XAUUSD 1-minute BID: 0 days obtained.  The downloader (8 threads, resumable, retries, most recent day first) ran its full
+   30-minute cap; every request that reached the server was answered HTTP 429 "Too Many Requests" (64 of them, from the very first
+   single request, plus 24 connection errors), no file was ever served.  The rate limit was backed off from, not worked around.
+   The page the 429 message points to (wiki.dukascopy.com) is blocked by this session's network policy.
+   So there is no long-history replay and the n=137 sample could not be approached.
+
+2. ASSUMPTIONS (everything the Pine script does not pin down)
+ A1 Exit at the stop = exactly -1R, at the target = exactly the target price (no gap slippage).  The script only raises "evClose".
+ A2 A later bar that trades both stop and target is booked as the stop.  (0 such bars in this sample.)
+ A3 Time exit: first bar with time >= 21:00 UTC, priced at the previous bar's close; stop/target not tested on that bar.  (0 time exits.)
+ A4 Pine silently drops an open trade at the UTC day change; the port closes it at the old day's last close.  (0 cases.)
+ A5 Fill price = the limit price even if the fill bar opens beyond it.  (2 of the 10 trades.)
+ A6 Cost = m x 0.30 price units per trade, expressed in R as m*0.30/risk, m = 1, 2, 3.  Spread 0.30 as in the script.
+ A7 ATR = ta.atr(14) = Wilder RMA of true range, seeded with the SMA of the first 14 TRs, computed from the start of the 60-day file
+    (TradingView would have longer history; the difference has decayed long before the first setup).
+ A8 MSS close with no FVG in the displacement: the Pine stays in phase 2 and re-tests on the following bars (it has no else-branch
+    there); the port does the same.  Whether the authors' bt.py does this is unknown.  (2 of the 3 hand-checked setups armed one or two
+    bars after the first MSS close for this reason.)
+ A9 Futures data: Yahoo's one unaligned live-quote row was dropped; nothing else was cleaned.  Asia coverage test = 59 of 84 bars.
+ A10 Controls: (a) = the state machine with the filter-d branch disabled; (b) = same fill bar and price, opposite direction, stop 1R
+    away on the other side and target the same distance as the original target, same fill-bar and exit rules; (c) = fill only when
+    low <= limit - 0.30 (long) / high >= limit + 0.30 (short), cancel rule unchanged, order stays pending otherwise.
+ A11 The in-sample / out-of-sample split of the authors is unknown, so no IS/OOS split is reported.
+ No parameter was changed.  Nothing was tuned.
+
+3. HEADLINE vs CLAIM                       claim (authors)        this replay (GC futures, 60 days)
+   trades                                  137                    10
+   avg R net of 2x spread                  +0.261                 +0.020   (1x +0.049, 3x -0.010, gross +0.079)
+   win %                                   n/a                    40.0
+   t-stat of the mean                      n/a                    +0.04    95% bootstrap CI [-0.836, +0.896]
+   t-stat of (replay mean - 0.261)                                -0.53    -> not distinguishable from the claim, nor from zero
+ Per-trade standard deviation here is 1.45R.  With that dispersion a true +0.261R needs about 123 trades just to reach t = 2, i.e.
+ roughly 2.5 years at this rate of ~4 trades a month.  The authors' own n=137 would have t of about 2.1 at the same dispersion: a
+ marginal result even before any allowance for how many configurations were tried ("config B" implies at least one other).
+ Controls, net 2x:  (a) no filter d  n=19  +0.220R (t +0.66);  the 9 trades filter d REMOVED made +0.442R, the 10 it kept +0.020R
+                    (b) flipped       n=10  +0.281R (t +0.60);  flipped without filter n=19 +0.044R
+                    (c) trade-through by one spread: n=10, +0.020R, unchanged (1 trade filled one bar later, none lost)
+ Reading: on this sample the filter did not add anything and the signal direction did not beat its mirror image.  With n=10-19 none
+ of these differences is significant; they are a baseline, not a finding.
+
+4. LOOK-AHEAD / REPAINT / OPTIMISTIC FILL - examination of the Pine logic
+ No look-ahead found:
+ - k=2 pivots (lines 38-39) need bars [0] and [1] after the pivot, and the pivot state is updated at the END of the bar (277-282),
+   after the MSS test and filter d have read it.  So both use pivots confirmed by the previous close (pivot bar <= current-3).
+ - k=5 swing target (185-207): candidates start at k=5, so the 5 right-hand bars are all <= the MSS bar; "unswept" is tested only
+   against bars up to the MSS bar.  The target is fully known when the order is armed and never moves afterwards.  Verified by an
+   independent brute-force search on the three hand-checked setups.
+ - Filter d (243-246) reads only the pre-bar pivot state, the extreme (frozen at arming) and constants: nothing from the fill bar
+   itself.  Its second half (stop >= 20x spread, 247) repeats the arming test on the same numbers and can never fail: filter d is in
+   practice only "a k=2 higher low / lower high confirmed after the extreme".
+ - Repaint: the whole machine runs under barstate.isconfirmed with var state and no request.security; history and real time compute
+   the same thing.  ATR depends on chart history depth only negligibly.
+ Issues that do flatter the backtest or make it hard to trade as tested:
+ I1 The alert cannot deliver the backtested fill.  "AMD entry touched" exists only at the close of the fill bar, and the ARMED alert
+    text says to act only on it.  The backtest books the limit price.  To get that price the limit must already be resting, and it
+    must be pulled or left according to the pivot state before each bar (possible, since filter d is known before the fill bar opens,
+    but it is not what the alerts describe).  Entering at the fill bar's close instead: -0.099R net 2x on this sample (n=10) versus
+    +0.020R; the close was on average 0.06R beyond the limit in the trade's favour.
+ I2 Fills are counted on a touch and at the limit price.  Control (c) changed nothing here, but on BID candles a buy limit really
+    needs bid <= limit - spread, so the test matters more on spot data than this sample shows.  In 2 of 19 touched setups the fill
+    bar OPENED beyond the limit (the FVG had already been traded into before the order was armed - the script never checks that the
+    gap is still open); the backtest still books the limit price, which there is a pessimistic entry but leaves less than 1R to the
+    stop than assumed.
+ I3 Order of events inside a bar is assumed in the strategy's favour in two places: a pending-order bar that reaches the target AND
+    the limit is a fill, not a cancel (232-233), and the fill bar ignores the target and tests only the stop (252, this one is
+    conservative).  0 such bars here.
+ I4 Not look-ahead but worth knowing: the MSS reference is simply the latest confirmed k=2 swing, with no requirement that it formed
+    after the sweep or is still unbroken (3 of 24 references predate the sweep bar, 14 of 24 predate the extreme).  Filter d kills a
+    setup for good when the first touch comes before a higher low has confirmed, so it mostly removes fast retraces: 10 of 19 touched
+    setups filled on the bar right after the MSS bar.
+
+5. HAND-CHECKS
+ Three traded setups (2026-09-25 short, 2026-09-28 long, 2026-10-07 long) were checked by hand against the printed bars below: Asia
+ range and sweep bar, the k=2 reference pivot including its tie rule, the first MSS close, the FVG bars and edge, stop = extreme
+ -/+ 0.1 ATR, the swing target (also re-derived by brute force), the first touch, the filter-d pivot, and the exit bar.  All agree.
+ One filter-d failure, one cancel and one stop<20x rejection are printed after them.
+
+BODY (machine output of amd_replay.py)
+======================================================================================================================================================
+DATASET GC_F 5m (Yahoo): COMEX gold FUTURES front contract, Yahoo, last ~60 trading days. Not XAUUSD spot: different feed, futures basis, 1h daily break at 21:00/22:00 UTC
+  bars 13381  2026-09-23 04:00 .. 2026-12-02 08:35 UTC   calendar days with bars 61
+FUNNEL (script as written)
+  weekdays (Mon-Fri) with bars            51
+  valid Asia ranges (>=59 bars 00-07)     48
+  sweeps 07-12 (first side)               30   [high swept->short 14, low swept->long 16; both sides in one bar 0; no sweep 18]
+  MSS found (>=1 MSS close)               24   [no MSS: opposite Asia side hit first 0, 3h/16:50 timeout 5]
+  MSS with FVG in displacement            24
+  armed (swing TP >=1R and stop >=20x)    21   [rejected: {'stop<20x': 3}]
+  cancelled (target traded first)         2
+  never touched by 17:00                  0
+  touched (limit fill bar)                19
+  filter d passed (HL/LH after extreme)   10
+  trades                                  10
+RESULT (script as written: filter d on, fill on touch)
+  gross                                        n= 10  win= 40.0%  avgR=+0.079  totR=  +0.79  t=+0.17  95% bootstrap CI of mean [-0.781, +0.964]
+  net of 1x spread (0.30)                      n= 10  win= 40.0%  avgR=+0.049  totR=  +0.49  t=+0.11  95% bootstrap CI of mean [-0.809, +0.929]
+  net of 2x spread (0.60)                      n= 10  win= 40.0%  avgR=+0.020  totR=  +0.20  t=+0.04  95% bootstrap CI of mean [-0.836, +0.896]
+  net of 3x spread (0.90)                      n= 10  win= 40.0%  avgR=-0.010  totR=  -0.10  t=-0.02  95% bootstrap CI of mean [-0.863, +0.865]
+  exits: {'target': 4, 'stop': 6};  longs 6 shorts 4;  median risk 9.80  median target 1.57R
+  ambiguity counters: stop+target in one bar (booked as stop) 0;  fill bar opened beyond the limit (limit would be marketable) 2;  target also inside the fill bar's range 0
+  by month (net 2x spread):
+    2026-09  n=  2  win= 50.0%  avgR=+0.353  totR=  +0.71
+    2026-10  n=  6  win= 33.3%  avgR=-0.341  totR=  -2.04
+    2026-11  n=  2  win= 50.0%  avgR=+0.767  totR=  +1.53
+CONTROLS (same geometry)
+  (a) all touched setups, NO filter d, net 2x  n= 19  win= 47.4%  avgR=+0.220  totR=  +4.18  t=+0.66  95% bootstrap CI of mean [-0.395, +0.881]
+      of which filter d would PASS, net 2x     n= 10  win= 40.0%  avgR=+0.020  totR=  +0.20  t=+0.04  95% bootstrap CI of mean [-0.836, +0.896]
+      of which filter d would FAIL, net 2x     n=  9  win= 55.6%  avgR=+0.442  totR=  +3.98  t=+0.88  95% bootstrap CI of mean [-0.498, +1.394]
+  (b) same fills FLIPPED (mirrored stop/target), net 2x n= 10  win= 50.0%  avgR=+0.281  totR=  +2.81  t=+0.60  95% bootstrap CI of mean [-0.581, +1.181]
+      flipped, gross                           n= 10  win= 50.0%  avgR=+0.340  totR=  +3.40  t=+0.72  95% bootstrap CI of mean [-0.521, +1.241]
+      flipped on ALL touched setups (no filter), net 2x n= 19  win= 42.1%  avgR=+0.044  totR=  +0.84  t=+0.14  95% bootstrap CI of mean [-0.542, +0.671]
+      exact counterparty of the trades (-gross-2x) n= 10  win= 60.0%  avgR=-0.137  totR=  -1.37  t=-0.30  95% bootstrap CI of mean [-1.029, +0.722]
+  (c) fill only if traded THROUGH limit by 1x spread 0.30, net 2x n= 10  win= 40.0%  avgR=+0.020  totR=  +0.20  t=+0.04  95% bootstrap CI of mean [-0.836, +0.896]
+      same, net 1x                             n= 10  win= 40.0%  avgR=+0.049  totR=  +0.49  t=+0.11  95% bootstrap CI of mean [-0.809, +0.929]
+      same, net 3x                             n= 10  win= 40.0%  avgR=-0.010  totR=  -0.10  t=-0.02  95% bootstrap CI of mean [-0.863, +0.865]
+    trades lost to the trade-through rule: 0 (their net-2x R as touch fills: );  filled on a later bar: 1;  new trades (touch bar failed filter d before): 0
+      trade-through + NO filter d, net 2x      n= 19  win= 47.4%  avgR=+0.220  totR=  +4.18  t=+0.66  95% bootstrap CI of mean [-0.395, +0.881]
+  (c) fill only if traded THROUGH limit by 2x spread 0.60, net 2x n= 10  win= 40.0%  avgR=+0.020  totR=  +0.20  t=+0.04  95% bootstrap CI of mean [-0.836, +0.896]
+DIAGNOSTICS
+  alert follower: market at fill-bar CLOSE, net 2x n= 10  win= 40.0%  avgR=-0.099  totR=  -0.99  t=-0.24  95% bootstrap CI of mean [-0.850, +0.698]
+    (the 'AMD entry touched' alert only exists at the close of the fill bar; same stop/target, R on the actual risk; 0 skipped: stopped inside the fill bar or close already beyond stop/target)
+    fill-bar close vs limit price, in R, in the trade's favour: mean +0.058  median +0.045
+  MSS reference pivot (latest confirmed k=2 swing, never required to be recent or unbroken): of 24 MSS+FVG days, pivot older than the sweep bar 3, older than the extreme bar 14, MSS on the very first bar after the sweep 0
+  touched setups whose fill bar OPENED beyond the limit (FVG already traded into before arming / gap): 2 of 19;  filled on the bar right after the MSS bar: 10
+HAND-CHECKS (GC_F 5m (Yahoo))
+  day 2026-09-25  Asia H=4331.00 L=4290.30 (84 bars)  side=SHORT
+  MSS bar 2026-09-25 11:35: close beyond k=2 pivot 4338.00 (pivot bar 2026-09-25 10:40);  extreme 4351.60 at 2026-09-25 11:10;  ATR14=4.58
+  entry(FVG edge)=4342.80  stop=4352.06  risk=9.26  target=4325.86  armed=True 
+  fill bar 2026-09-25 12:20: last confirmed k=2 pivot on the stop side = 4341.30 at 2026-09-25 11:55 -> filter d PASS
+  exit 2026-09-25 13:15 target  R gross=+1.830  net2x=+1.765
+     time(UTC)           open      high       low     close   marks
+     2026-09-25 08:25    4316.50   4319.60   4313.90   4318.90   
+     2026-09-25 08:30    4319.00   4324.30   4318.70   4323.00   
+     2026-09-25 08:35    4322.70   4324.30   4320.50   4322.20   
+     2026-09-25 08:40    4322.00   4327.80   4321.50   4327.50   
+     2026-09-25 08:45    4327.60   4332.70   4325.40   4326.80   SWEEP
+     2026-09-25 08:50    4326.50   4328.90   4325.70   4327.90   
+     2026-09-25 08:55    4327.70   4330.10   4327.50   4328.90   
+     2026-09-25 09:00    4329.00   4333.30   4328.40   4331.10   
+     2026-09-25 09:05    4331.00   4333.50   4329.40   4332.70   
+     2026-09-25 09:10    4332.90   4333.00   4329.30   4329.70   
+     2026-09-25 09:15    4329.60   4331.00   4326.50   4328.70   
+     2026-09-25 09:20    4328.90   4332.40   4327.70   4331.40   
+     2026-09-25 09:25    4331.90   4331.90   4325.40   4326.20   
+     2026-09-25 09:30    4326.40   4333.30   4325.80   4332.30   
+     2026-09-25 09:35    4332.50   4332.80   4328.10   4329.60   
+     2026-09-25 09:40    4329.80   4331.20   4328.00   4330.40   
+     2026-09-25 09:45    4330.30   4330.80   4327.30   4328.10   
+     2026-09-25 09:50    4328.40   4329.50   4327.00   4328.40   
+     2026-09-25 09:55    4328.80   4331.00   4326.80   4330.80   
+     2026-09-25 10:00    4330.90   4332.10   4329.60   4330.80   
+     2026-09-25 10:05    4330.70   4339.40   4330.70   4337.00   
+     2026-09-25 10:10    4337.10   4344.00   4335.00   4342.90   
+     2026-09-25 10:15    4342.90   4343.30   4339.20   4340.70   
+     2026-09-25 10:20    4340.70   4344.50   4340.30   4342.10   
+     2026-09-25 10:25    4341.50   4345.30   4341.50   4344.20   
+     2026-09-25 10:30    4344.20   4344.60   4340.90   4341.20   
+     2026-09-25 10:35    4341.20   4342.80   4338.70   4339.50   
+     2026-09-25 10:40    4339.30   4341.80   4338.00   4341.20   k2-pivot(MSS ref)
+     2026-09-25 10:45    4341.30   4342.00   4339.60   4341.30   
+     2026-09-25 10:50    4341.20   4345.00   4339.90   4345.00   
+     2026-09-25 10:55    4345.10   4347.50   4344.60   4346.80   
+     2026-09-25 11:00    4346.90   4348.20   4345.40   4346.10   
+     2026-09-25 11:05    4346.10   4350.70   4345.80   4350.40   
+     2026-09-25 11:10    4350.20   4351.60   4347.00   4348.30   EXT
+     2026-09-25 11:15    4348.50   4350.30   4346.40   4347.10   
+     2026-09-25 11:20    4347.00   4347.40   4344.70   4346.00   
+     2026-09-25 11:25    4346.10   4346.40   4340.70   4341.00   
+     2026-09-25 11:30    4341.10   4342.80   4339.30   4340.40   
+     2026-09-25 11:35    4340.50   4345.20   4335.90   4336.10   MSS/armed
+     2026-09-25 11:40    4336.40   4338.00   4336.00   4337.80   
+     2026-09-25 11:45    4337.70   4340.40   4336.30   4339.00   
+     2026-09-25 11:50    4338.90   4340.70   4338.70   4339.50   
+     2026-09-25 11:55    4340.00   4341.30   4338.50   4338.60   k2-pivot(filter d)
+     2026-09-25 12:00    4339.00   4340.50   4337.80   4340.20   
+     2026-09-25 12:05    4340.00   4340.70   4337.40   4339.50   
+     2026-09-25 12:10    4339.50   4340.00   4333.90   4336.00   
+     2026-09-25 12:15    4335.90   4337.60   4333.50   4335.80   
+     2026-09-25 12:20    4335.60   4343.00   4333.30   4339.50   FILL
+     2026-09-25 12:25    4339.10   4345.30   4338.40   4342.70   
+     2026-09-25 12:30    4342.80   4343.30   4335.10   4338.20   
+     2026-09-25 12:35    4337.80   4338.80   4334.50   4338.40   
+     2026-09-25 12:40    4338.50   4339.10   4332.80   4337.30   
+     2026-09-25 12:45    4337.60   4344.70   4335.10   4337.50   
+     2026-09-25 12:50    4337.80   4338.40   4332.30   4334.70   
+     2026-09-25 12:55    4334.90   4335.70   4332.90   4333.90   
+     2026-09-25 13:00    4333.90   4335.30   4326.50   4327.10   
+     2026-09-25 13:05    4327.40   4333.80   4327.30   4333.20   
+     2026-09-25 13:10    4332.90   4333.30   4327.60   4327.70   
+     2026-09-25 13:15    4328.00   4329.20   4324.00   4325.60   EXIT target
+     2026-09-25 13:20    4325.50   4326.00   4320.80   4321.20   
+     2026-09-25 13:25    4321.20   4321.60   4312.80   4313.50   
+     2026-09-25 13:30    4313.70   4317.30   4308.60   4315.20   
+
+  day 2026-09-28  Asia H=4295.10 L=4194.30 (84 bars)  side=LONG
+  MSS bar 2026-09-28 09:45: close beyond k=2 pivot 4180.80 (pivot bar 2026-09-28 09:20);  extreme 4172.70 at 2026-09-28 09:10;  ATR14=5.41
+  entry(FVG edge)=4182.40  stop=4172.16  risk=10.24  target=4232.56  armed=True 
+  fill bar 2026-09-28 11:00: last confirmed k=2 pivot on the stop side = 4186.70 at 2026-09-28 10:45 -> filter d PASS
+  exit 2026-09-28 13:30 stop  R gross=-1.000  net2x=-1.059
+     time(UTC)           open      high       low     close   marks
+     2026-09-28 06:40    4209.00   4210.00   4203.80   4204.00   
+     2026-09-28 06:45    4204.10   4209.00   4204.10   4208.40   
+     2026-09-28 06:50    4208.00   4208.40   4197.00   4199.70   
+     2026-09-28 06:55    4199.90   4200.20   4194.30   4196.70   
+     2026-09-28 07:00    4196.50   4198.40   4193.10   4197.90   SWEEP
+     2026-09-28 07:05    4197.60   4198.50   4193.50   4197.90   
+     2026-09-28 07:10    4197.60   4198.50   4192.40   4193.70   
+     2026-09-28 07:15    4193.50   4196.60   4193.50   4195.10   
+     2026-09-28 07:20    4194.90   4195.00   4188.80   4192.40   
+     2026-09-28 07:25    4192.20   4193.70   4188.90   4190.50   
+     2026-09-28 07:30    4190.60   4192.20   4188.20   4190.60   
+     2026-09-28 07:35    4190.40   4191.00   4184.40   4186.80   
+     2026-09-28 07:40    4186.60   4190.50   4185.40   4186.10   
+     2026-09-28 07:45    4186.10   4189.10   4185.10   4187.80   
+     2026-09-28 07:50    4187.80   4189.10   4184.50   4189.10   
+     2026-09-28 07:55    4188.70   4192.60   4182.70   4187.50   
+     2026-09-28 08:00    4187.00   4190.80   4185.70   4190.30   
+     2026-09-28 08:05    4190.40   4191.20   4187.40   4188.80   
+     2026-09-28 08:10    4188.60   4189.50   4183.30   4188.90   
+     2026-09-28 08:15    4188.80   4189.00   4183.00   4183.90   
+     2026-09-28 08:20    4183.60   4184.50   4178.00   4180.50   
+     2026-09-28 08:25    4180.30   4185.40   4175.40   4177.00   
+     2026-09-28 08:30    4177.00   4180.50   4175.40   4180.50   
+     2026-09-28 08:35    4180.60   4182.00   4174.70   4176.80   
+     2026-09-28 08:40    4176.70   4183.30   4176.40   4181.30   
+     2026-09-28 08:45    4181.20   4185.10   4179.50   4181.80   
+     2026-09-28 08:50    4181.40   4182.80   4177.00   4178.80   
+     2026-09-28 08:55    4178.90   4179.60   4176.50   4177.00   
+     2026-09-28 09:00    4176.40   4179.30   4173.10   4173.30   
+     2026-09-28 09:05    4173.50   4179.70   4173.30   4173.50   
+     2026-09-28 09:10    4173.50   4178.00   4172.70   4176.50   EXT
+     2026-09-28 09:15    4176.30   4179.30   4173.90   4176.80   
+     2026-09-28 09:20    4177.10   4180.80   4176.80   4179.40   k2-pivot(MSS ref)
+     2026-09-28 09:25    4179.70   4179.70   4176.60   4178.20   
+     2026-09-28 09:30    4178.20   4178.80   4174.40   4174.80   
+     2026-09-28 09:35    4175.00   4180.40   4175.00   4177.80   
+     2026-09-28 09:40    4177.70   4183.90   4177.40   4182.40   
+     2026-09-28 09:45    4182.60   4187.10   4182.40   4186.50   MSS/armed
+     2026-09-28 09:50    4186.50   4190.00   4186.00   4189.80   
+     2026-09-28 09:55    4189.50   4189.60   4186.20   4188.10   
+     2026-09-28 10:00    4188.20   4191.40   4185.80   4191.00   
+     2026-09-28 10:05    4191.00   4191.10   4186.30   4189.30   
+     2026-09-28 10:10    4189.50   4190.50   4185.90   4187.40   
+     2026-09-28 10:15    4187.90   4189.60   4184.20   4185.00   
+     2026-09-28 10:20    4184.90   4187.70   4184.00   4186.80   
+     2026-09-28 10:25    4186.60   4191.10   4186.50   4190.60   
+     2026-09-28 10:30    4191.10   4191.10   4186.80   4189.00   
+     2026-09-28 10:35    4189.00   4190.70   4188.50   4190.40   
+     2026-09-28 10:40    4190.30   4191.80   4187.80   4188.30   
+     2026-09-28 10:45    4188.50   4189.20   4186.70   4188.70   k2-pivot(filter d)
+     2026-09-28 10:50    4188.60   4191.80   4188.40   4190.10   
+     2026-09-28 10:55    4189.70   4190.10   4187.50   4187.60   
+     2026-09-28 11:00    4187.80   4193.00   4181.50   4182.50   FILL
+     2026-09-28 11:05    4182.60   4185.80   4181.90   4185.80   
+     2026-09-28 11:10    4186.00   4186.10   4180.80   4182.30   
+     2026-09-28 11:15    4182.00   4187.40   4180.70   4181.80   
+     2026-09-28 11:20    4182.20   4186.60   4180.40   4185.30   
+     2026-09-28 11:25    4185.20   4188.20   4185.10   4187.50   
+     2026-09-28 11:30    4187.70   4187.90   4183.60   4185.20   
+     2026-09-28 11:35    4185.10   4185.10   4180.70   4181.20   
+     2026-09-28 11:40    4180.90   4184.60   4180.90   4184.10   
+     2026-09-28 11:45    4183.40   4186.70   4181.50   4182.00   
+     2026-09-28 11:50    4181.80   4183.30   4179.60   4180.80   
+     2026-09-28 11:55    4180.70   4184.70   4180.00   4181.00   
+     2026-09-28 12:00    4180.90   4190.60   4178.80   4188.40   
+     2026-09-28 12:05    4189.40   4199.70   4188.90   4197.00   
+     2026-09-28 12:10    4196.80   4198.50   4193.40   4197.90   
+     2026-09-28 12:15    4197.60   4200.40   4196.30   4199.80   
+     2026-09-28 12:20    4200.20   4203.80   4193.00   4193.10   
+     2026-09-28 12:25    4193.00   4196.60   4186.10   4186.50   
+     2026-09-28 12:30    4186.50   4186.80   4181.60   4185.20   
+     2026-09-28 12:35    4184.60   4185.50   4179.20   4179.80   
+     2026-09-28 12:40    4179.70   4179.70   4175.00   4177.20   
+     2026-09-28 12:45    4177.00   4181.90   4175.50   4178.50   
+     2026-09-28 12:50    4178.50   4183.80   4178.30   4183.60   
+     2026-09-28 12:55    4183.50   4187.90   4180.60   4186.40   
+     2026-09-28 13:00    4185.90   4186.70   4177.40   4181.80   
+     2026-09-28 13:05    4181.80   4182.60   4179.00   4180.80   
+     2026-09-28 13:10    4181.00   4182.10   4178.60   4179.60   
+     2026-09-28 13:15    4179.50   4182.10   4176.50   4179.30   
+     2026-09-28 13:20    4179.10   4180.60   4176.40   4178.50   
+     2026-09-28 13:25    4178.90   4181.60   4173.50   4174.20   
+     2026-09-28 13:30    4174.40   4178.20   4169.80   4170.00   EXIT stop
+     2026-09-28 13:35    4169.80   4182.40   4168.00   4178.90   
+     2026-09-28 13:40    4178.40   4183.60   4176.80   4183.10   
+     2026-09-28 13:45    4183.30   4192.20   4181.20   4190.50   
+
+  day 2026-10-07  Asia H=4197.30 L=4153.20 (84 bars)  side=LONG
+  MSS bar 2026-10-07 11:00: close beyond k=2 pivot 4143.40 (pivot bar 2026-10-07 10:25);  extreme 4135.00 at 2026-10-07 10:30;  ATR14=3.52
+  entry(FVG edge)=4142.60  stop=4134.65  risk=7.95  target=4165.45  armed=True 
+  fill bar 2026-10-07 11:40: last confirmed k=2 pivot on the stop side = 4143.30 at 2026-10-07 11:25 -> filter d PASS
+  exit 2026-10-07 12:25 stop  R gross=-1.000  net2x=-1.075
+     time(UTC)           open      high       low     close   marks
+     2026-10-07 08:00    4159.10   4161.40   4155.00   4161.40   
+     2026-10-07 08:05    4161.70   4163.30   4158.10   4159.10   
+     2026-10-07 08:10    4159.10   4159.50   4156.70   4158.10   
+     2026-10-07 08:15    4158.70   4158.70   4154.60   4156.20   
+     2026-10-07 08:20    4156.90   4157.10   4152.70   4152.90   SWEEP
+     2026-10-07 08:25    4152.90   4155.20   4150.60   4152.30   
+     2026-10-07 08:30    4152.40   4155.00   4151.10   4154.10   
+     2026-10-07 08:35    4154.30   4154.80   4152.70   4153.80   
+     2026-10-07 08:40    4153.50   4153.80   4151.00   4153.10   
+     2026-10-07 08:45    4153.00   4153.80   4151.70   4152.00   
+     2026-10-07 08:50    4152.20   4152.40   4150.00   4150.50   
+     2026-10-07 08:55    4151.20   4151.90   4148.40   4150.10   
+     2026-10-07 09:00    4149.70   4151.90   4148.50   4149.20   
+     2026-10-07 09:05    4149.40   4149.90   4145.40   4149.40   
+     2026-10-07 09:10    4149.30   4150.20   4148.00   4149.80   
+     2026-10-07 09:15    4149.60   4150.00   4147.20   4147.60   
+     2026-10-07 09:20    4147.50   4148.30   4146.30   4147.60   
+     2026-10-07 09:25    4147.70   4149.00   4146.30   4146.40   
+     2026-10-07 09:30    4146.80   4147.40   4144.40   4144.70   
+     2026-10-07 09:35    4144.70   4146.90   4144.00   4145.70   
+     2026-10-07 09:40    4145.90   4146.00   4143.40   4145.70   
+     2026-10-07 09:45    4145.90   4145.90   4143.00   4144.90   
+     2026-10-07 09:50    4144.40   4145.20   4143.00   4144.90   
+     2026-10-07 09:55    4145.00   4146.60   4142.60   4145.90   
+     2026-10-07 10:00    4146.10   4146.90   4142.30   4146.30   
+     2026-10-07 10:05    4146.10   4146.40   4141.20   4142.70   
+     2026-10-07 10:10    4142.90   4144.10   4141.00   4142.20   
+     2026-10-07 10:15    4142.00   4143.10   4140.20   4141.60   
+     2026-10-07 10:20    4141.80   4142.50   4139.80   4142.40   
+     2026-10-07 10:25    4142.70   4143.40   4140.30   4140.30   k2-pivot(MSS ref)
+     2026-10-07 10:30    4140.20   4141.20   4135.00   4137.00   EXT
+     2026-10-07 10:35    4137.20   4142.30   4137.00   4142.10   
+     2026-10-07 10:40    4142.10   4142.20   4137.90   4139.00   
+     2026-10-07 10:45    4139.10   4140.40   4136.90   4139.80   
+     2026-10-07 10:50    4139.90   4144.00   4139.90   4143.80   
+     2026-10-07 10:55    4143.70   4144.80   4142.60   4142.90   
+     2026-10-07 11:00    4143.10   4144.80   4142.20   4144.40   MSS/armed
+     2026-10-07 11:05    4145.00   4146.30   4144.00   4145.80   
+     2026-10-07 11:10    4146.00   4147.90   4145.70   4147.10   
+     2026-10-07 11:15    4147.40   4147.40   4145.00   4146.20   
+     2026-10-07 11:20    4146.20   4146.50   4145.00   4145.70   
+     2026-10-07 11:25    4145.80   4148.30   4143.30   4145.80   k2-pivot(filter d)
+     2026-10-07 11:30    4145.60   4146.20   4143.40   4145.70   
+     2026-10-07 11:35    4146.00   4147.40   4143.90   4143.90   
+     2026-10-07 11:40    4143.80   4144.10   4142.00   4143.30   FILL
+     2026-10-07 11:45    4143.00   4143.90   4141.60   4143.60   
+     2026-10-07 11:50    4143.70   4144.20   4140.90   4144.20   
+     2026-10-07 11:55    4144.00   4148.90   4143.30   4147.60   
+     2026-10-07 12:00    4147.50   4150.10   4146.90   4148.60   
+     2026-10-07 12:05    4148.30   4150.40   4148.30   4148.70   
+     2026-10-07 12:10    4149.00   4149.00   4145.40   4145.50   
+     2026-10-07 12:15    4145.70   4145.90   4141.60   4144.10   
+     2026-10-07 12:20    4144.10   4149.30   4137.80   4138.60   
+     2026-10-07 12:25    4138.50   4138.70   4105.40   4106.10   EXIT stop
+     2026-10-07 12:30    4105.50   4114.20   4098.50   4105.80   
+     2026-10-07 12:35    4106.00   4112.40   4102.60   4102.80   
+     2026-10-07 12:40    4102.80   4105.50   4096.80   4096.90   
+
+  day 2026-09-24  Asia H=4338.00 L=4308.00 (84 bars)  side=LONG
+  MSS bar 2026-09-24 10:45: close beyond k=2 pivot 4293.80 (pivot bar 2026-09-24 10:00);  extreme 4278.30 at 2026-09-24 10:30;  ATR14=6.04
+  entry(FVG edge)=4292.30  stop=4277.70  risk=14.60  target=4330.60  armed=True 
+  fill bar 2026-09-24 10:50: last confirmed k=2 pivot on the stop side = 4278.30 at 2026-09-24 10:30 -> filter d FAIL
+     time(UTC)           open      high       low     close   marks
+     2026-09-24 07:55    4318.10   4318.10   4310.90   4313.50   
+     2026-09-24 08:00    4313.50   4319.40   4312.40   4319.10   
+     2026-09-24 08:05    4319.20   4320.30   4316.20   4317.30   
+     2026-09-24 08:10    4316.90   4317.70   4311.00   4311.90   
+     2026-09-24 08:15    4312.20   4313.50   4301.80   4305.70   SWEEP
+     2026-09-24 08:20    4305.70   4308.20   4298.40   4299.90   
+     2026-09-24 08:25    4300.20   4301.20   4296.60   4298.60   
+     2026-09-24 08:30    4298.40   4308.20   4297.70   4301.60   
+     2026-09-24 08:35    4302.10   4303.30   4298.80   4302.40   
+     2026-09-24 08:40    4302.40   4304.30   4300.60   4302.30   
+     2026-09-24 08:45    4302.30   4304.90   4301.30   4302.30   
+     2026-09-24 08:50    4301.40   4302.50   4295.70   4296.40   
+     2026-09-24 08:55    4296.10   4297.80   4295.00   4295.60   
+     2026-09-24 09:00    4295.50   4301.70   4293.30   4293.90   
+     2026-09-24 09:05    4293.80   4299.00   4293.10   4297.50   
+     2026-09-24 09:10    4298.00   4299.80   4295.30   4297.00   
+     2026-09-24 09:15    4297.20   4299.70   4295.60   4297.20   
+     2026-09-24 09:20    4297.40   4299.40   4295.40   4297.40   
+     2026-09-24 09:25    4297.70   4298.30   4289.30   4289.90   
+     2026-09-24 09:30    4290.20   4294.90   4288.80   4292.20   
+     2026-09-24 09:35    4292.00   4293.80   4290.00   4291.80   
+     2026-09-24 09:40    4291.60   4292.40   4285.00   4286.50   
+     2026-09-24 09:45    4286.20   4290.10   4286.20   4287.00   
+     2026-09-24 09:50    4287.10   4290.70   4286.90   4288.30   
+     2026-09-24 09:55    4288.70   4290.50   4287.80   4289.70   
+     2026-09-24 10:00    4289.60   4293.80   4288.00   4288.00   k2-pivot(MSS ref)
+     2026-09-24 10:05    4287.70   4288.10   4284.70   4287.00   
+     2026-09-24 10:10    4287.10   4291.80   4285.90   4287.00   
+     2026-09-24 10:15    4286.60   4289.60   4283.90   4286.20   
+     2026-09-24 10:20    4286.80   4287.70   4281.40   4282.00   
+     2026-09-24 10:25    4282.00   4286.70   4279.00   4280.10   
+     2026-09-24 10:30    4280.20   4288.90   4278.30   4288.40   EXT k2-pivot(filter d)
+     2026-09-24 10:35    4288.20   4296.90   4288.00   4295.00   
+     2026-09-24 10:40    4295.00   4296.90   4292.30   4293.10   
+     2026-09-24 10:45    4292.90   4299.40   4292.30   4297.10   MSS/armed
+     2026-09-24 10:50    4297.20   4298.30   4291.40   4291.50   FILL
+     2026-09-24 10:55    4291.50   4293.90   4290.10   4292.50   
+     2026-09-24 11:00    4292.40   4295.00   4290.30   4290.50   
+     2026-09-24 11:05    4290.00   4291.30   4286.40   4289.30   
+
+  day 2026-09-30  Asia H=4227.00 L=4197.60 (84 bars)  side=SHORT
+  MSS bar 2026-09-30 09:05: close beyond k=2 pivot 4222.90 (pivot bar 2026-09-30 07:45);  extreme 4234.00 at 2026-09-30 08:35;  ATR14=3.88
+  entry(FVG edge)=4225.20  stop=4234.39  risk=9.19  target=4211.29  armed=True 
+     time(UTC)           open      high       low     close   marks
+     2026-09-30 06:45    4214.20   4214.60   4211.70   4213.90   
+     2026-09-30 06:50    4213.70   4225.60   4213.70   4223.40   
+     2026-09-30 06:55    4223.40   4227.00   4222.60   4222.60   
+     2026-09-30 07:00    4222.50   4227.00   4221.60   4225.50   
+     2026-09-30 07:05    4225.60   4229.80   4223.70   4225.80   SWEEP
+     2026-09-30 07:10    4225.50   4227.60   4224.00   4225.90   
+     2026-09-30 07:15    4226.40   4229.50   4225.90   4228.50   
+     2026-09-30 07:20    4228.80   4233.20   4227.30   4232.90   
+     2026-09-30 07:25    4232.80   4233.00   4226.20   4226.80   
+     2026-09-30 07:30    4227.00   4228.40   4225.60   4227.00   
+     2026-09-30 07:35    4226.90   4230.80   4226.90   4228.70   
+     2026-09-30 07:40    4228.70   4229.50   4223.40   4223.90   
+     2026-09-30 07:45    4224.00   4227.70   4222.90   4227.50   k2-pivot(MSS ref)
+     2026-09-30 07:50    4227.60   4229.20   4226.60   4227.40   
+     2026-09-30 07:55    4227.50   4228.00   4224.00   4225.50   
+     2026-09-30 08:00    4225.30   4228.80   4224.60   4226.20   
+     2026-09-30 08:05    4226.20   4228.50   4225.20   4227.50   
+     2026-09-30 08:10    4227.50   4228.00   4225.80   4226.50   
+     2026-09-30 08:15    4227.00   4232.00   4225.60   4229.50   
+     2026-09-30 08:20    4229.50   4233.60   4229.50   4232.50   
+     2026-09-30 08:25    4232.40   4233.70   4230.50   4231.10   
+     2026-09-30 08:30    4230.90   4233.00   4229.70   4232.60   
+     2026-09-30 08:35    4232.50   4234.00   4231.50   4233.20   EXT
+     2026-09-30 08:40    4233.20   4233.20   4229.00   4229.70   
+     2026-09-30 08:45    4229.70   4231.10   4228.60   4228.90   
+     2026-09-30 08:50    4229.10   4229.40   4225.70   4226.10   
+     2026-09-30 08:55    4226.10   4226.10   4222.80   4223.40   
+     2026-09-30 09:00    4223.40   4225.20   4222.80   4225.10   
+     2026-09-30 09:05    4225.00   4227.00   4222.10   4222.80   MSS/armed
+     2026-09-30 09:10    4223.00   4223.40   4219.10   4222.20   
+     2026-09-30 09:15    4222.00   4222.60   4219.70   4219.90   
+     2026-09-30 09:20    4219.70   4220.60   4215.70   4216.50   
+
+  day 2026-10-05  Asia H=4191.00 L=4152.30 (84 bars)  side=SHORT
+  MSS bar 2026-10-05 09:30: close beyond k=2 pivot 4194.00 (pivot bar 2026-10-05 09:15);  extreme 4198.90 at 2026-10-05 08:15;  ATR14=4.26
+  entry(FVG edge)=4195.20  stop=4199.33  risk=4.13  target=4188.83  armed=False stop<20x
+     time(UTC)           open      high       low     close   marks
+     2026-10-05 07:25    4180.80   4183.00   4179.00   4181.10   
+     2026-10-05 07:30    4181.70   4183.40   4179.70   4181.50   
+     2026-10-05 07:35    4181.20   4184.00   4180.80   4183.00   
+     2026-10-05 07:40    4183.40   4187.70   4183.40   4187.60   
+     2026-10-05 07:45    4187.70   4194.90   4186.00   4186.80   SWEEP
+     2026-10-05 07:50    4186.60   4192.60   4186.20   4189.70   
+     2026-10-05 07:55    4189.30   4191.00   4188.70   4188.70   
+     2026-10-05 08:00    4188.70   4193.30   4187.50   4191.90   
+     2026-10-05 08:05    4192.20   4194.50   4190.30   4193.70   
+     2026-10-05 08:10    4193.90   4197.90   4192.90   4196.90   
+     2026-10-05 08:15    4196.80   4198.90   4195.50   4196.50   EXT
+     2026-10-05 08:20    4196.90   4197.50   4194.20   4196.00   
+     2026-10-05 08:25    4195.80   4198.70   4194.10   4194.40   
+     2026-10-05 08:30    4194.60   4196.20   4191.50   4191.50   
+     2026-10-05 08:35    4191.70   4195.00   4190.40   4193.80   
+     2026-10-05 08:40    4194.00   4194.70   4190.00   4191.00   
+     2026-10-05 08:45    4190.80   4198.60   4188.40   4197.30   
+     2026-10-05 08:50    4197.30   4197.80   4192.60   4192.60   
+     2026-10-05 08:55    4192.60   4196.70   4192.20   4195.70   
+     2026-10-05 09:00    4195.50   4197.40   4194.20   4196.90   
+     2026-10-05 09:05    4196.80   4198.10   4196.00   4196.20   
+     2026-10-05 09:10    4196.00   4196.50   4195.00   4195.40   
+     2026-10-05 09:15    4195.50   4198.20   4194.00   4197.00   k2-pivot(MSS ref)
+     2026-10-05 09:20    4197.20   4198.70   4195.40   4196.70   
+     2026-10-05 09:25    4196.40   4196.50   4194.40   4194.50   
+     2026-10-05 09:30    4194.80   4195.20   4190.20   4190.50   MSS
+     2026-10-05 09:35    4190.30   4190.80   4189.00   4189.90   
+     2026-10-05 09:40    4189.60   4190.00   4187.90   4187.90   
+     2026-10-05 09:45    4188.20   4188.20   4184.90   4187.20   
+
+======================================================================================================================================================
+DATASET XAUUSD 5m (Dukascopy): NOT AVAILABLE (see header)
