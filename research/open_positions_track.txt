@@ -1,0 +1,27 @@
+OPEN POSITIONS from the log, tracked at 2026-12-02 15:55 UTC = 07:55 PT   (log export is the source; the broker may have changed since)
+
+1. WHERE EACH TRADE IS
+   sym side  lots   opened_pt     entry        sl        tp      last status    R_now     mfe      mae
+EURAUD Sell  0.05 12-01 19:52   1.63901   1.64520   1.62671   1.63520   open  0.61551 1.09209 -0.27464
+EURNZD Sell  0.06 12-01 19:55   1.99913   2.00920   1.97730   1.99974   open -0.06058 0.08143 -0.42700
+CADJPY  Buy  0.10 12-01 20:03 112.67700 111.90000 114.55000 113.09800   open  0.54183 0.85457 -0.28571
+EURNZD Sell  0.06 12-01 22:45   1.99928   2.01330   1.97730   1.99974   open -0.03281 0.06919 -0.29600
+GBPAUD Sell  0.06 12-02 00:02   1.96303   1.97586   1.94226   1.96236   open  0.05222 0.35230 -0.21512
+
+2. THE TRADE'S GEOMETRY vs THE DAY (planned R, stop in spreads, stop and target as a share of the average daily range, hours until the forced flat)
+   sym side  planR  stop_x_spread  costR  stop_in_dayrange  tgt_in_dayrange  hours_to_flat
+EURAUD Sell   1.99          34.39   0.04              0.51             1.01          17.88
+EURNZD Sell   2.17          35.96   0.03              0.95             2.06          17.83
+CADJPY  Buy   2.41          51.80   0.03              1.09             2.63          17.69
+EURNZD Sell   1.57          50.07   0.02              1.32             2.08          15.00
+GBPAUD Sell   1.62          51.32   0.02              0.96             1.55          13.71
+
+3. NO-EDGE BASELINE for exactly this stop / target / time window (last ~55 sessions, both directions): chance the target is reached before the stop or the flat, expected R after cost; and the lane's own tested 1H result
+   sym side  p_tp  p_sl  base_R  n_base   lane
+EURAUD Sell 0.017 0.263  -0.081     118 -0.106
+EURNZD Sell 0.000 0.051  -0.037     118  0.007
+CADJPY  Buy 0.000 0.059  -0.034     118 -0.021
+EURNZD Sell 0.000 0.008  -0.026     118  0.007
+GBPAUD Sell 0.008 0.025  -0.018     118 -0.002
+
+open book right now: +1.12R across 5 positions (sum of each trade's R at its last / exit price)
