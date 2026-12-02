@@ -1,0 +1,17 @@
+1h intraday setups: 141573 over 146 weeks, 62 instruments, 5 pattern families. Baseline (take everything): avg -0.087R, win 39.4%
+
+what the learner tracks (cell)                       cells  active  trades  /week    avg R     t 1st half 2nd half take-all
+pattern family                                           5     0.0    1328   11.1   -0.061  -1.6   -0.061   +0.000   -0.088
+pattern x session                                       19     1.9   10694   89.1   -0.005  -0.4   -0.032   +0.034   -0.088
+pattern x D+4H trend agreement                          15     1.0   11384   94.9   -0.023  -1.7   -0.017   -0.032   -0.088
+pattern x instrument                                   305    56.7   27287  227.4   -0.036  -4.1   -0.033   -0.041   -0.088
+pattern x instrument x side                            610   136.2   32609  271.7   -0.040  -4.6   -0.043   -0.037   -0.088
+pattern x instrument x session                        1079   210.6   31846  265.4   -0.041  -5.2   -0.037   -0.044   -0.088
+pattern x session x trend x cheap-stop                  97    17.4   21895  182.5   -0.026  -2.3   -0.030   -0.021   -0.088
+pattern x instrument, 26-week memory                   305    67.7   33574  279.8   -0.050  -5.9   -0.046   -0.056   -0.088
+pattern x instrument, 13-week memory                   305    82.8   40232  335.3   -0.054  -6.6   -0.055   -0.054   -0.088
+pattern x instrument x session, 26-week memory        1079   244.5   38433  320.3   -0.054  -6.9   -0.056   -0.053   -0.088
+pattern x instrument, strict (needs > +0.05R)          305    22.0    8692   72.4   -0.033  -1.8   -0.022   -0.058   -0.088
+
+persistence: correlation between a cell's avg R in the first half and in the second half (751 pattern x instrument x session cells with 30+ trades each): +0.238
+  best 10% of cells in the first half averaged +0.207R then -0.063R in the second half; worst 10% averaged -0.402R then -0.177R
