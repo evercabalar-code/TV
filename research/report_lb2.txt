@@ -1,0 +1,412 @@
+LINE BASE v2 - independent Python replay of reference/line_base_v2.pine vs the authors' embedded backtest table
+======================================================================================================================
+Port: research/lb2_port.py (rules, line references and scoring conventions in its docstring).  Hand-checks: section 8.
+Data : Yahoo closed bars.  1H and 4H = 2024-02 .. 2026-12 (FX; futures proxies from 2024-07), 30m / 45m = last 60 trading days.
+       XAUUSD=GC_F, XAGUSD=SI_F, NAS100=NQ_F, US30=YM_F (futures proxies, the script's CFD spread applied to them).
+Conventions used in every table unless stated:
+  - primary HTF convention "ny": daily bar rolls 17:00 New York, 4H bars anchored on it (TradingView FX/CFD); both built from 1h.
+    Sensitivity "utc": 00:00-UTC days and UTC 4H buckets (section 4).
+  - trend = bosTrend of the last HTF bar closed before the HTF bar that contains the chart bar (= [1] + lookahead_on).
+  - entry at the edge on first touch (bars arm+1..arm+20); Pine-faithful scoring: stop/target looked at only from the bar AFTER
+    the fill; stop before target in a bar; exits at the level (no gap slippage); timeout when bar-armBar > expiry, at that close.
+  - R is in units of the widened stop.  "1x/2x/3x" = gross R minus 1/2/3 x (table spread / stop distance).  The 40x-spread floor
+    sets the stop on ~86-94% of trades, where one spread = 0.025R exactly (which is why the authors' 2x and 3x differ by 0.025).
+  - setups still pending / trades still open at the end of the data are dropped.  win% = share of trades with gross R > 0;
+    tp% = share that reached the 2R target.  t = mean / week-clustered standard error (clusters = calendar week of the fill).
+
+1. PER SYMBOL x TIMEFRAME  (mine, 'ny' convention)  vs  AUTHORS (embedded in the Pine)
+symbol  tf       n   n/yr   win%    tp%    to%  avgR1x  avgR2x  avgR3x   se2x    t2x |  auth2x  auth3x auth n  rank | mine-auth 2x  in SE
+AUDJPY  30m     14   61.3   35.7   28.6    7.1  -0.046  -0.071  -0.096  0.452  -0.16 |  -0.042  -0.067   1510    26 |       -0.029  -0.06
+AUDJPY  45m     11   48.2   36.4   18.2   27.3  -0.128  -0.153  -0.178  0.410  -0.37 |  -0.032  -0.057   1267    22 |       -0.121  -0.30
+AUDJPY  1h      96   34.3   40.6   21.9   21.9  -0.006  -0.031  -0.056  0.134  -0.23 |  -0.011  -0.036    885    11 |       -0.020  -0.15
+AUDJPY  4h      42   15.0   28.6   21.4    7.1  -0.231  -0.256  -0.281  0.199  -1.29 |  -0.053  -0.077    233    34 |       -0.203  -1.02
+AUDUSD  30m     11   48.2   54.5   27.3   27.3  +0.184  +0.159  +0.134  0.497  +0.32 |  -0.090  -0.115   1653    57 |       +0.249  +0.50
+AUDUSD  45m      8   35.1   50.0   25.0   50.0  +0.319  +0.294  +0.269  0.324  +0.91 |  -0.101  -0.126   1375    65 |       +0.395  +1.22
+AUDUSD  1h      97   34.7   48.5   21.6   38.1  +0.176  +0.151  +0.126  0.119  +1.27 |  -0.102  -0.127    922    66 |       +0.253  +2.13
+AUDUSD  4h      40   14.3   32.5   27.5    7.5  -0.092  -0.117  -0.142  0.214  -0.54 |  -0.158  -0.182    304    74 |       +0.041  +0.19
+CADJPY  30m      8   35.0   37.5    0.0   50.0  -0.213  -0.238  -0.263  0.346  -0.69 |  -0.028  -0.053   1351    19 |       -0.210  -0.61
+CADJPY  45m      8   35.1   50.0    0.0   62.5  -0.086  -0.111  -0.136  0.325  -0.34 |  -0.037  -0.062   1171    23 |       -0.074  -0.23
+CADJPY  1h      92   32.9   43.5   15.2   46.7  +0.042  +0.017  -0.008  0.115  +0.14 |  -0.021  -0.046    818    15 |       +0.038  +0.33
+CADJPY  4h      43   15.4   34.9   18.6   20.9  -0.146  -0.171  -0.196  0.182  -0.94 |  +0.042  +0.017    222     4 |       -0.213  -1.17
+CHFJPY  30m     10   43.8   20.0   10.0   40.0  -0.507  -0.532  -0.557  0.313  -1.70 |  -0.049  -0.074   1293    31 |       -0.483  -1.54
+CHFJPY  45m     10   43.8   10.0   10.0   30.0  -0.554  -0.579  -0.604  0.318  -1.82 |  -0.056  -0.081   1135    38 |       -0.523  -1.64
+CHFJPY  1h     106   37.9   37.7   24.5   22.6  -0.019  -0.044  -0.069  0.126  -0.35 |  -0.090  -0.115    767    59 |       +0.046  +0.37
+CHFJPY  4h      46   16.5   30.4   26.1    6.5  -0.146  -0.171  -0.196  0.201  -0.85 |  -0.052  -0.077    232    33 |       -0.119  -0.59
+EURAUD  30m      8   35.0   75.0   37.5   50.0  +0.838  +0.813  +0.788  0.452  +1.80 |  -0.090  -0.115   1513    58 |       +0.903  +2.00
+EURAUD  45m      9   39.4   55.6   33.3   44.4  +0.502  +0.477  +0.452  0.555  +0.86 |  -0.079  -0.104   1296    54 |       +0.556  +1.00
+EURAUD  1h     102   36.5   48.0   21.6   34.3  +0.181  +0.156  +0.131  0.124  +1.25 |  -0.106  -0.131    890    67 |       +0.262  +2.11
+EURAUD  4h      46   16.5   32.6   28.3    6.5  -0.114  -0.139  -0.164  0.199  -0.70 |  +0.056  +0.031    229     3 |       -0.195  -0.98
+EURCAD  30m      9   39.4   55.6   22.2   44.4  +0.307  +0.282  +0.257  0.417  +0.68 |  -0.093  -0.118   1444    61 |       +0.375  +0.90
+EURCAD  45m      8   35.1   62.5   25.0   37.5  +0.307  +0.282  +0.257  0.468  +0.60 |  -0.111  -0.136   1238    69 |       +0.393  +0.84
+EURCAD  1h      86   30.8   38.4    7.0   47.7  -0.217  -0.242  -0.267  0.103  -2.35 |  -0.126  -0.151    882    70 |       -0.116  -1.12
+EURCAD  4h      42   15.0   47.6   19.0   35.7  +0.074  +0.049  +0.024  0.190  +0.26 |  +0.056  +0.031    238     2 |       -0.007  -0.03
+EURJPY  30m     12   52.6   25.0    8.3   16.7  -0.573  -0.598  -0.623  0.241  -2.48 |  -0.071  -0.096   1643    49 |       -0.527  -2.19
+EURJPY  45m     11   48.2   18.2    9.1   18.2  -0.625  -0.650  -0.675  0.244  -2.66 |  -0.057  -0.082   1398    41 |       -0.593  -2.43
+EURJPY  1h     112   40.1   37.5   27.7   13.4  -0.010  -0.035  -0.059  0.133  -0.26 |  -0.077  -0.103    957    53 |       +0.042  +0.32
+EURJPY  4h      55   19.7   32.7   29.1    3.6  -0.059  -0.084  -0.109  0.183  -0.46 |  -0.095  -0.119    256    63 |       +0.011  +0.06
+EURNZD  30m     10   43.8   70.0   10.0   60.0  +0.242  +0.217  +0.192  0.334  +0.65 |  -0.004  -0.029   1473     9 |       +0.221  +0.66
+EURNZD  45m      8   35.1   75.0   12.5   75.0  +0.475  +0.450  +0.425  0.362  +1.24 |  -0.013  -0.038   1263    12 |       +0.463  +1.28
+EURNZD  1h      94   33.6   45.7   18.1   45.7  +0.164  +0.139  +0.114  0.115  +1.20 |  +0.007  -0.019    866     6 |       +0.132  +1.14
+EURNZD  4h      44   15.7   27.3   15.9   18.2  -0.304  -0.329  -0.354  0.177  -1.86 |  -0.159  -0.185    255    75 |       -0.170  -0.96
+EURUSD  30m     13   56.9   61.5   53.8    7.7  +0.779  +0.754  +0.729  0.425  +1.77 |  -0.083  -0.108   2026    56 |       +0.837  +1.97
+EURUSD  45m     10   43.8   70.0   60.0   10.0  +1.036  +1.011  +0.986  0.403  +2.51 |  -0.094  -0.119   1644    62 |       +1.105  +2.74
+EURUSD  1h     112   40.1   34.8   29.5    8.9  -0.024  -0.049  -0.074  0.134  -0.37 |  -0.093  -0.118   1140    60 |       +0.044  +0.33
+EURUSD  4h      45   16.1   28.9   28.9    2.2  -0.153  -0.177  -0.202  0.205  -0.87 |  -0.148  -0.171    322    73 |       -0.029  -0.14
+GBPAUD  30m     10   43.8   40.0   40.0    0.0  +0.175  +0.150  +0.125  0.430  +0.35 |  -0.002  -0.026   1518     7 |       +0.152  +0.35
+GBPAUD  45m      8   35.1   50.0   50.0   12.5  +0.564  +0.539  +0.514  0.624  +0.86 |  +0.011  -0.014   1274     5 |       +0.528  +0.85
+GBPAUD  1h     101   36.1   44.6   20.8   29.7  +0.067  +0.042  +0.017  0.116  +0.36 |  -0.002  -0.027    917     8 |       +0.044  +0.38
+GBPAUD  4h      41   14.7   43.9   36.6    7.3  +0.198  +0.173  +0.148  0.225  +0.77 |  -0.063  -0.088    256    46 |       +0.236  +1.05
+GBPJPY  30m     12   52.6   16.7   16.7    8.3  -0.446  -0.471  -0.496  0.345  -1.37 |  -0.026  -0.051   1627    17 |       -0.445  -1.29
+GBPJPY  45m     11   48.2   18.2   18.2    0.0  -0.480  -0.505  -0.530  0.375  -1.35 |  -0.043  -0.068   1354    29 |       -0.462  -1.23
+GBPJPY  1h     112   40.1   31.2   23.2   12.5  -0.176  -0.201  -0.226  0.118  -1.71 |  -0.027  -0.052    948    18 |       -0.174  -1.48
+GBPJPY  4h      59   21.1   40.7   32.2    8.5  +0.088  +0.063  +0.038  0.179  +0.35 |  -0.095  -0.121    259    64 |       +0.158  +0.89
+GBPUSD  30m      9   39.4   55.6   44.4   33.3  +0.684  +0.659  +0.634  0.494  +1.33 |  -0.074  -0.099   1948    50 |       +0.733  +1.48
+GBPUSD  45m      9   39.4   33.3   33.3   22.2  +0.169  +0.144  +0.119  0.452  +0.32 |  -0.050  -0.075   1555    32 |       +0.194  +0.43
+GBPUSD  1h     106   37.9   41.5   30.2   12.3  +0.112  +0.087  +0.062  0.140  +0.62 |  -0.063  -0.088   1088    45 |       +0.150  +1.07
+GBPUSD  4h      40   14.3   22.5   20.0    2.5  -0.362  -0.387  -0.412  0.199  -1.95 |  -0.107  -0.132    341    68 |       -0.280  -1.41
+NAS100  30m     16   83.3   18.8   18.8    0.0  -0.460  -0.483  -0.506  0.299  -1.62 |  -0.017  -0.041   1559    14 |       -0.466  -1.56
+NAS100  45m     10   52.1   10.0   10.0    0.0  -0.722  -0.745  -0.767  0.326  -2.28 |  -0.028  -0.053   1301    20 |       -0.717  -2.20
+NAS100  1h     124   51.9   36.3   36.3    0.0  +0.065  +0.042  +0.018  0.139  +0.30 |  -0.009  -0.034    911    10 |       +0.051  +0.36
+NAS100  4h      46   19.2   34.8   34.8    0.0  +0.027  +0.010  -0.007  0.199  +0.05 |  -0.075  -0.100    265    51 |       +0.085  +0.43
+NZDJPY  30m     10   43.8   40.0   10.0   50.0  -0.068  -0.093  -0.118  0.351  -0.27 |  -0.043  -0.068   1308    28 |       -0.050  -0.14
+NZDJPY  45m      8   35.1   62.5   12.5   62.5  +0.449  +0.424  +0.399  0.414  +1.03 |  -0.045  -0.070   1142    30 |       +0.469  +1.13
+NZDJPY  1h      92   32.9   40.2   13.0   38.0  -0.097  -0.122  -0.147  0.111  -1.09 |  -0.016  -0.041    767    13 |       -0.106  -0.95
+NZDJPY  4h      41   14.7   41.5   24.4   19.5  +0.028  +0.003  -0.022  0.209  +0.02 |  -0.082  -0.107    236    55 |       +0.085  +0.41
+US30    30m     19   98.9   31.6   31.6    0.0  -0.077  -0.101  -0.125  0.425  -0.24 |  -0.024  -0.048   1808    16 |       -0.077  -0.18
+US30    45m     16   83.3   31.2   31.2    0.0  -0.087  -0.112  -0.136  0.346  -0.32 |  -0.056  -0.081   1458    37 |       -0.056  -0.16
+US30    1h     124   51.9   37.9   37.9    0.0  +0.112  +0.088  +0.063  0.126  +0.70 |  -0.056  -0.081   1049    39 |       +0.144  +1.14
+US30    4h      36   15.1   41.7   41.7    0.0  +0.230  +0.211  +0.191  0.250  +0.84 |  +0.188  +0.164    305     1 |       +0.023  +0.09
+USDCAD  30m     10   43.8   70.0   40.0   40.0  +0.669  +0.644  +0.619  0.479  +1.34 |  -0.064  -0.089   1507    47 |       +0.708  +1.48
+USDCAD  45m      8   35.1   62.5   37.5   37.5  +0.490  +0.465  +0.440  0.472  +0.99 |  -0.056  -0.081   1283    40 |       +0.521  +1.10
+USDCAD  1h      91   32.5   45.1   23.1   34.1  +0.139  +0.114  +0.089  0.131  +0.87 |  -0.059  -0.084    943    42 |       +0.173  +1.32
+USDCAD  4h      39   13.9   41.0   23.1   20.5  +0.018  -0.007  -0.032  0.208  -0.03 |  -0.130  -0.155    264    71 |       +0.123  +0.59
+USDJPY  30m     11   48.2   45.5   36.4    9.1  +0.202  +0.177  +0.152  0.285  +0.62 |  -0.029  -0.054   1806    21 |       +0.206  +0.72
+USDJPY  45m     11   48.2   45.5   36.4    9.1  +0.198  +0.173  +0.148  0.501  +0.35 |  -0.041  -0.066   1485    25 |       +0.214  +0.43
+USDJPY  1h     130   46.5   40.0   34.6    6.2  +0.112  +0.087  +0.062  0.123  +0.70 |  -0.068  -0.093   1023    48 |       +0.155  +1.26
+USDJPY  4h      57   20.4   33.3   33.3    0.0  -0.024  -0.048  -0.072  0.188  -0.26 |  -0.143  -0.168    273    72 |       +0.095  +0.51
+XAGUSD  30m     10   52.0   70.0   60.0   10.0  +0.958  +0.933  +0.908  0.405  +2.30 |  -0.059  -0.084   1026    43 |       +0.992  +2.45
+XAGUSD  45m     10   52.1   60.0   50.0   10.0  +0.679  +0.654  +0.629  0.409  +1.60 |  -0.053  -0.078    906    35 |       +0.707  +1.73
+XAGUSD  1h      91   38.1   30.8   22.0   18.7  -0.147  -0.172  -0.197  0.128  -1.34 |  -0.054  -0.079    605    36 |       -0.118  -0.92
+XAGUSD  4h      31   13.0   38.7   25.8   12.9  -0.071  -0.094  -0.117  0.236  -0.40 |  -0.043  -0.067    172    27 |       -0.051  -0.22
+XAUUSD  30m     23  119.7   39.1   39.1    0.0  +0.150  +0.125  +0.101  0.266  +0.47 |  -0.038  -0.063   1659    24 |       +0.163  +0.61
+XAUUSD  45m     13   67.7   46.2   46.2    0.0  +0.363  +0.341  +0.319  0.438  +0.78 |  -0.062  -0.086   1391    44 |       +0.403  +0.92
+XAUUSD  1h     132   55.2   37.9   37.9    0.0  +0.115  +0.093  +0.071  0.132  +0.70 |  -0.075  -0.100    968    52 |       +0.168  +1.27
+XAUUSD  4h      38   15.9   28.9   28.9    0.0  -0.147  -0.162  -0.177  0.229  -0.71 |  -0.169  -0.193    288    76 |       +0.007  +0.03
+  n/yr = my trades per year of data in that cell.  'in SE' = (mine - authors) / my week-clustered SE (authors' own SE ignored).
+  30m/45m cells have ~10 trades each from 12 weeks: their averages are noise and are shown only for completeness.
+
+2. AGREEMENT OF CELL AVERAGES WITH THE AUTHORS  (19 symbols per timeframe, net 2x and 3x)
+tf   cells  my mean auth mean mean diff  sd diff  t(diff)  Pearson Spearman sign agree my +cells auth +cells avg cell SE |diff|<2SE
+30m     19   +0.122    -0.049    +0.171    0.489    +1.52    -0.46    -0.46       8/19        11           0       0.382      16/19   (2x)
+45m     19   +0.126    -0.053    +0.179    0.491    +1.59    -0.21    -0.18       8/19        12           1       0.409      16/19   (2x)
+1h      19   +0.006    -0.055    +0.061    0.126    +2.13    +0.04    -0.03       9/19        11           1       0.125      17/19   (2x)
+4h      19   -0.086    -0.065    -0.021    0.142    -0.65    +0.43    +0.34      13/19         6           4       0.204      19/19   (2x)
+30m     19   +0.098    -0.074    +0.171    0.489    +1.53    -0.46    -0.46       8/19        11           0       0.382      16/19   (3x)
+45m     19   +0.102    -0.078    +0.179    0.491    +1.59    -0.21    -0.18       7/19        12           0       0.409      16/19   (3x)
+1h      19   -0.019    -0.080    +0.062    0.126    +2.14    +0.04    -0.03       9/19        10           0       0.125      17/19   (3x)
+4h      19   -0.110    -0.089    -0.020    0.143    -0.62    +0.43    +0.33      15/19         4           4       0.204      19/19   (3x)
+  t(diff) treats the 19 cell differences as independent (they are not: all symbols share the same 2.8 years), so it overstates.
+  Reading: my cell SE is ~0.12R (1H) / ~0.20R (4H) while the authors' cells differ from each other by only sd 0.039 / 0.093R,
+  so a cell-by-cell correlation cannot be expected to show even if both backtests were the same code: with this much noise the
+  expected correlation is about 0.30 (1H) / 0.41 (4H) under perfect agreement.  The usable comparison is the level (mean diff) and trade frequency.
+  Trade frequency: authors' n / my n per year:
+    1h: my median 37.9 trades/yr per symbol; authors' median n = 917 -> 24.2 years of data at my rate (they report 16-23 years)
+    4h: my median 15.4 trades/yr per symbol; authors' median n = 256 -> 16.6 years of data at my rate (they report 16-23 years)
+
+3. POOLED BY TIMEFRAME, all 19 symbols ('ny' convention, Pine-faithful scoring)
+tf       n weeks   gross      1x      2x      3x  se(2x)   t 1x   t 2x   t 3x |    tp% z vs 33.3    sl%    to%  to avgR to R>0% | floor%  long%
+30m    225    13  +0.135  +0.110  +0.085  +0.060   0.130  +0.85  +0.65  +0.46 |   28.9     -0.95   51.6   19.6   +0.370    72.7 |   94.2   37.3
+45m    187    13  +0.145  +0.120  +0.096  +0.071   0.121  +1.00  +0.79  +0.59 |   27.8     -1.22   48.7   23.5   +0.321    63.6 |   90.9   41.2
+1h    2000   146  +0.060  +0.035  +0.011  -0.014   0.035  +1.00  +0.30  -0.40 |   25.5     -6.52   53.6   20.8   +0.415    68.6 |   94.5   56.4
+4h     831   144  -0.038  -0.061  -0.085  -0.109   0.050  -1.22  -1.69  -2.16 |   27.3     -3.63   63.5    9.1   +0.562    81.6 |   85.6   60.4
+1h+4h 2831   146  +0.031  +0.007  -0.017  -0.042   0.033  +0.21  -0.52  -1.25 |   26.0     -6.60   56.6   17.4   +0.437    70.6 |   91.8   57.5
+all   3243   146  +0.045  +0.021  -0.004  -0.028   0.035  +0.59  -0.11  -0.81 |   26.3     -5.88   55.8   17.9   +0.423    70.2 |   92.0   55.2
+  z vs 33.3 = (target hit rate - 1/3) / week-clustered SE.  33.3% is the break-even hit rate ONLY if every trade ends at -1R or +2R
+  with zero cost; here a fifth of 1H trades end by timeout (mostly small winners), so expectancy must be read from avgR, not tp%.
+  Break-even including the timeouts: tp% needed = (sl% - to% x to_avgR + cost) / 2.
+  The +0.4R average of the timed-out trades is not evidence of edge: a driftless walk that has survived between -1R and +2R is,
+  conditional on survival, centred near the middle of that band (+0.5R).
+
+3b. same, 15 FX pairs only (spot FX from Yahoo)
+tf       n weeks   gross      1x      2x      3x  se(2x)   t 1x   t 2x   t 3x |    tp% z vs 33.3    sl%    to%  to avgR to R>0% | floor%  long%
+30m    157    12  +0.156  +0.131  +0.106  +0.081   0.123  +1.06  +0.86  +0.66 |   26.1     -1.58   46.5   27.4   +0.359    72.1 |  100.0   43.3
+45m    138    13  +0.167  +0.142  +0.117  +0.092   0.124  +1.15  +0.95  +0.74 |   25.4     -1.57   43.5   31.2   +0.304    62.8 |  100.0   46.4
+1h    1529   146  +0.056  +0.031  +0.006  -0.019   0.043  +0.72  +0.13  -0.45 |   22.8     -7.18   51.1   26.2   +0.425    69.5 |   99.7   55.0
+4h     680   143  -0.053  -0.078  -0.102  -0.127   0.056  -1.37  -1.81  -2.25 |   26.0     -3.98   63.4   10.6   +0.572    80.6 |   96.8   59.7
+1h+4h 2209   146  +0.022  -0.003  -0.028  -0.053   0.041  -0.07  -0.68  -1.30 |   23.8     -7.12   54.9   21.4   +0.447    71.2 |   98.8   56.5
+all   2504   146  +0.039  +0.014  -0.011  -0.036   0.040  +0.34  -0.28  -0.90 |   24.0     -6.79   53.7   22.3   +0.430    70.6 |   98.9   55.1
+
+3c. same, the 4 futures proxies only (GC/SI/NQ/YM for XAU/XAG/NAS100/US30)
+tf       n weeks   gross      1x      2x      3x  se(2x)   t 1x   t 2x   t 3x |    tp% z vs 33.3    sl%    to%  to avgR to R>0% | floor%  long%
+30m     68    11  +0.086  +0.062  +0.038  +0.014   0.226  +0.27  +0.17  +0.06 |   35.3     +0.25   63.2    1.5   +0.833   100.0 |   80.9   23.5
+45m     49    11  +0.082  +0.059  +0.035  +0.012   0.213  +0.28  +0.17  +0.06 |   34.7     +0.19   63.3    2.0   +1.042   100.0 |   65.3   26.5
+1h     471   124  +0.074  +0.050  +0.027  +0.003   0.067  +0.75  +0.40  +0.05 |   34.4     +0.47   62.0    3.6   +0.169    47.1 |   77.5   60.7
+4h     151    89  +0.030  +0.012  -0.007  -0.025   0.114  +0.10  -0.06  -0.22 |   33.1     -0.06   64.2    2.6   +0.382   100.0 |   35.1   63.6
+1h+4h  622   124  +0.063  +0.041  +0.019  -0.004   0.060  +0.69  +0.31  -0.06 |   34.1     +0.38   62.5    3.4   +0.210    57.1 |   67.2   61.4
+all    739   124  +0.067  +0.044  +0.022  -0.001   0.065  +0.68  +0.33  -0.02 |   34.2     +0.41   62.7    3.1   +0.273    60.9 |   68.3   55.6
+  CAUTION 3c: Yahoo hourly futures bars contain spurious wicks (example in section 8, GC 2024-12-06: lows 20-30 USD below open and
+  close on consecutive bars).  They inflate ATR and create false touches / stops, so the proxy cells are less reliable than FX.
+
+3d. by side ('ny', net 2x)
+  30m   long: n=  84 avgR2x=+0.024 t=+0.23  short: n= 141 avgR2x=+0.122 t=+0.68
+  45m   long: n=  77 avgR2x=+0.033 t=+0.21  short: n= 110 avgR2x=+0.140 t=+0.85
+  1h    long: n=1127 avgR2x=+0.036 t=+0.80  short: n= 873 avgR2x=-0.022 t=-0.39
+  4h    long: n= 502 avgR2x=-0.034 t=-0.49  short: n= 329 avgR2x=-0.163 t=-2.12
+
+3e. by calendar year of the fill (1H and 4H, 'ny', net 2x)
+  1h    2024: n= 560 +0.150 (t +1.97)  2025: n= 764 -0.091 (t -1.84)  2026: n= 676 +0.010 (t +0.18)
+  4h    2024: n= 238 +0.049 (t +0.45)  2025: n= 320 -0.153 (t -1.93)  2026: n= 273 -0.122 (t -1.61)
+
+4. SCORING / CONVENTION VARIANTS (pooled, net 2x; same trades re-scored unless noted)
+tf   |          Pine-faithful |         + stop on the fill bar |      UTC days / UTC 4H buckets |    UTC + fill-bar stop
+     |     n  avgR2x      t   | fill bar pierced stop  avgR2x      t|     n  avgR2x      t            |  avgR2x      t
+30m  |   225  +0.085  +0.65   |                  4.9%  +0.045  +0.38|   216  +0.074  +0.51            |  +0.046  +0.33
+45m  |   187  +0.096  +0.79   |                  2.7%  +0.096  +0.79|   177  +0.003  +0.02            |  -0.014  -0.11
+1h   |  2000  +0.011  +0.30   |                  5.1%  -0.003  -0.08|  1995  +0.000  +0.01            |  -0.010  -0.27
+4h   |   831  -0.085  -1.69   |                  6.7%  -0.096  -1.89|   819  -0.002  -0.04            |  -0.017  -0.31
+  'fill bar pierced stop' = share of trades whose FILL bar also traded through the stop.  The Pine (line 216, 'not filledNow')
+  never looks at the fill bar, so those trades survive on the chart; a broker hard stop would have been hit (-1R) in every one of
+  them, because a limit at the edge must fill before price can reach a stop beyond it.  The '+ stop on the fill bar' column is
+  therefore the realistic one and the Pine-faithful column is optimistic by the difference.
+  Of the 174 such trades ('ny', all tfs) the Pine-faithful replay scored: stop 159, target 15, timeout 0; avg gross R -0.741 instead of -1.
+
+5. NO-EDGE CONTROL: same setups, same fill bar and price, direction flipped (stop 1 risk on the other side, target 2 risk)
+tf       n | REAL gross      2x    t2x    tp%    to% | FLIP gross      2x    t2x    tp%    to% | real-flip gross      t | (real+flip)/2 gross
+30m    223 |     +0.145  +0.095  +0.73   29.1   19.7 |     -0.209  -0.258  -2.04   17.0   18.4 |          +0.354  +1.51 |              -0.032
+45m    186 |     +0.151  +0.102  +0.83   28.0   23.7 |     -0.147  -0.197  -1.74   19.9   16.7 |          +0.298  +1.58 |              +0.002
+1h    2000 |     +0.060  +0.011  +0.30   25.5   20.8 |     +0.003  -0.046  -1.33   23.8   20.0 |          +0.057  +0.88 |              +0.031
+4h     830 |     -0.036  -0.084  -1.66   27.3    9.2 |     +0.028  -0.020  -0.39   29.9    9.5 |          -0.064  -0.72 |              -0.004
+1h+4h 2830 |     +0.032  -0.017  -0.51   26.0   17.4 |     +0.010  -0.039  -1.19   25.6   16.9 |          +0.021  +0.36 |              +0.021
+  The flip is scored with the same Pine convention (from the bar after the fill).  (real+flip)/2 is the direction-free baseline of
+  this geometry: about zero gross, i.e. minus the cost net.  'real - flip' is what the direction rule (trend + impulse side) adds.
+  Note the fill-bar caveat is far larger for the flip (its stop sits on the impulse side, which the fill bar often still covers:
+  30m 11%, 45m 12%, 1h 13%, 4h 24% of fill bars), so only the Pine-convention flip is a like-for-like control.
+
+6. MULTIPLE COMPARISONS - IS ANY CELL CREDIBLY POSITIVE?  (76 cells, net 2x)
+  my best cells by week-clustered t (2x):
+    EURUSD  45m  n=  10 avgR2x=+1.011 se=0.403 t=+2.51 (iid t +2.24)   authors: -0.094 (n=1644, rank 62/76)
+    XAGUSD  30m  n=  10 avgR2x=+0.933 se=0.405 t=+2.30 (iid t +2.09)   authors: -0.059 (n=1026, rank 43/76)
+    EURAUD  30m  n=   8 avgR2x=+0.813 se=0.452 t=+1.80 (iid t +2.06)   authors: -0.090 (n=1513, rank 58/76)
+    EURUSD  30m  n=  13 avgR2x=+0.754 se=0.425 t=+1.77 (iid t +1.82)   authors: -0.083 (n=2026, rank 56/76)
+    XAGUSD  45m  n=  10 avgR2x=+0.654 se=0.409 t=+1.60 (iid t +1.38)   authors: -0.053 (n=906, rank 35/76)
+    USDCAD  30m  n=  10 avgR2x=+0.644 se=0.479 t=+1.34 (iid t +1.57)   authors: -0.064 (n=1507, rank 47/76)
+  my best cells by average R (2x): EURUSD 45m +1.011 (n=10); XAGUSD 30m +0.933 (n=10); EURAUD 30m +0.813 (n=8); EURUSD 30m +0.754 (n=13)
+  zero-edge null, 38 cells (1H+4H), week-block bootstrap of demeaned cells: best-cell avgR median +0.382, 95th pct +0.613; best-cell t median +2.12, 95th pct +3.17
+      observed: best avgR +0.211, best t +1.27  -> share of null draws with a best t at least this large: 0.97
+  zero-edge null, 76 cells (all), week-block bootstrap of demeaned cells: best-cell avgR median +0.821, 95th pct +1.411; best-cell t median +2.34, 95th pct +3.69
+      observed: best avgR +1.011, best t +2.51  -> share of null draws with a best t at least this large: 0.40
+  textbook check: the largest of 76 independent z-scores has median 2.36, 95th pct 3.19; Bonferroni 5% one-sided needs t > 3.2.
+  in R: typical cell SE here is 0.13 (1H, n~105), 0.20 (4H, n~44), 0.41 (30m/45m, n~11) -> with NO edge the best 1H cell should show about +0.25R,
+  the best 4H cell about +0.40R and the best of all 76 (a 30m/45m cell) about +0.94R or more.  Section 1 shows exactly that picture.
+
+  the authors' own table, same logic (iid SE = sd(R) / sqrt(n) with my sd(R) = 1.31; week clustering would widen it):
+    n-weighted mean of the 76 cells: -0.053R at 2x (-0.078 at 3x); positive cells at 2x: 6/76, at 3x: 4/76
+    US30    4h   auth2x=+0.188 n=  305 se~0.075  t vs 0 = +2.50   t vs pooled mean = +3.22
+    EURAUD  4h   auth2x=+0.056 n=  229 se~0.087  t vs 0 = +0.65   t vs pooled mean = +1.26
+    EURCAD  4h   auth2x=+0.056 n=  238 se~0.085  t vs 0 = +0.66   t vs pooled mean = +1.29
+    CADJPY  4h   auth2x=+0.042 n=  222 se~0.088  t vs 0 = +0.48   t vs pooled mean = +1.08
+    GBPAUD  45m  auth2x=+0.011 n= 1274 se~0.037  t vs 0 = +0.30   t vs pooled mean = +1.75
+    EURNZD  1h   auth2x=+0.007 n=  866 se~0.045  t vs 0 = +0.16   t vs pooled mean = +1.36
+    if every cell had the same true mean -0.053: expected best cell +0.095 (95th pct +0.177), expected number of positive cells 9.4; best t-vs-0 median +1.30
+    share of such same-mean draws whose best cell is >= +0.188 (their US30 4h): 0.034 with iid SE; 0.207 if SEs are 1.3x wider (my clustered/iid SE ratio is ~1.0-1.3)
+    chi-square of the 76 cells around the pooled mean: 67 on 75 df (iid SE; ~75 expected if cells differ only by noise)
+    their top cell US30 4h (+0.188) in my replay (YM futures proxy, 2.4 years, inside their sample): n=36 avgR2x=+0.211 se=0.250 t=+0.84
+
+7. LOOK-AHEAD / REPAINT REVIEW OF THE PINE
+  a) request.security(tickerid, "D"/"240", bosTrend()[1], lookahead=barmerge.lookahead_on)  (lines 160-161)
+     This is the standard non-repainting idiom: with lookahead_on the chart bar reads the HTF bar it belongs to, and [1] inside the
+     expression shifts that to the previous, fully closed HTF bar.  On history and in real time the value is the same: no future
+     data.  bosTrend() itself confirms a swing only two closes later and uses closes only, so it does not repaint either.
+     Residual points: (i) the trend is one full HTF bar stale (on a 4H chart tr4 is the previous 4H bar, the just-closed chart bar is
+     not used); (ii) the 'var' state inside a function called in security() is supported in v5 and is evaluated on the HTF series;
+     (iii) the daily / 4H boundaries are the data vendor's session (17:00 NY for FX/CFD brokers) - a backtest on UTC buckets (the
+     authors' scanner, per the 45m note in the header) sees a different daily close and can disagree on the trend; section 4
+     shows the size of that effect here (the 4H pooled result moves by about 0.08R between the two conventions = noise level).
+     (iv) trD needs daily history before the chart's first bar: fine on TradingView, a few weeks of warm-up in this replay.
+  b) Arming uses the closed bar only (close vs base of earlier closes); the limit is live from the next bar.  In real time the script
+     recalculates on every tick, so the 'armed' triangle / alertcondition can flash intrabar and vanish unless the alert is set to
+     'once per bar close'.  History is unaffected.
+  c) Fill bar ordering (lines 210-218).  A fill is assumed on any touch (low <= edge on the bid chart; a real buy limit needs the ASK
+     there, i.e. one spread deeper, so some touch-fills would not fill).  On the fill bar the stop is ignored ('not filledNow').  Since
+     the limit sits between the price and the stop, a fill bar that pierced the stop is a certain loss, yet the Pine keeps the trade
+     alive and can later mark it a winner: optimistic bias, quantified in section 4.  The target on the fill bar is also ignored,
+     which is correct (a fill bar's high came before the touch far more often than after).
+  d) After the fill bar a bar that touches both stop and target is 'resolved' with no outcome recorded - the Pine never scores a
+     trade at all (no R, no win/loss).  The embedded 'tested' strings are constants pasted in from the authors' Python backtest; the
+     indicator cannot reproduce or verify them, and they do not change with the chart's data.
+  e) expiry counts bars from the ARM bar (bar_index - armBar > expiry), not from the fill, so a late fill gets up to 20 bars less.
+  f) The stale check does not cancel the limit when price runs to the target first; such late retests are taken.
+  g) Line 4/12: TradingView 45m bars follow the exchange session, this replay (like the authors' scanner) uses UTC 45-minute buckets.
+
+8. HAND-CHECKS (bars around replayed setups; 'check:' line = independent pandas re-derivation of the base / arm test)
+
+=== EURUSD 1h (ny)  arm bar 5783  L=2  side=+1  edge=1.04188  risk=0.00400 (natural 0.00135, floor 0.00400)  sl=1.03788  tp=1.04988  -> TARGET R=+2.000  fill-bar-stop=0
+    check: hiK[L]=1.04188 loK[L]=1.04069 height=0.00119 <= ATR[L]=0.00155 : True;  close=1.04493 vs hi+ATR=1.04344 / lo-ATR=1.03914;  trD=1 tr4=1
+    L=1: height 0.00184 vs ATR 0.00154 -> base=False; close beyond? up True dn False
+      5774 2025-01-22 00:00:00  o=1.04112 h=1.04275 l=1.04112 c=1.04275 atr=0.00181 trD=+1 tr4=+1  
+      5775 2025-01-22 01:00:00  o=1.04243 h=1.04243 l=1.04102 c=1.04123 atr=0.00180 trD=+1 tr4=+1  
+      5776 2025-01-22 02:00:00  o=1.04112 h=1.04188 l=1.04091 c=1.04156 atr=0.00174 trD=+1 tr4=+1  BASE 
+      5777 2025-01-22 03:00:00  o=1.04167 h=1.04188 l=1.04134 c=1.04145 atr=0.00166 trD=+1 tr4=+1  BASE 
+      5778 2025-01-22 04:00:00  o=1.04145 h=1.04243 l=1.04145 c=1.04188 atr=0.00161 trD=+1 tr4=+1  BASE 
+      5779 2025-01-22 05:00:00  o=1.04188 h=1.04210 l=1.04134 c=1.04188 atr=0.00155 trD=+1 tr4=+1  BASE 
+      5780 2025-01-22 06:00:00  o=1.04178 h=1.04210 l=1.04037 c=1.04069 atr=0.00156 trD=+1 tr4=+1  BASE 
+      5781 2025-01-22 07:00:00  o=1.04069 h=1.04210 l=1.04069 c=1.04134 atr=0.00155 trD=+1 tr4=+1  BASE 
+      5782 2025-01-22 08:00:00  o=1.04134 h=1.04264 l=1.04123 c=1.04254 atr=0.00154 trD=+1 tr4=+1  
+      5783 2025-01-22 09:00:00  o=1.04264 h=1.04493 l=1.04243 c=1.04493 atr=0.00161 trD=+1 tr4=+1  ARM 
+      5784 2025-01-22 10:00:00  o=1.04482 h=1.04592 l=1.04450 c=1.04515 atr=0.00160 trD=+1 tr4=+1  
+      5785 2025-01-22 11:00:00  o=1.04526 h=1.04592 l=1.04439 c=1.04460 atr=0.00159 trD=+1 tr4=+1  
+      5786 2025-01-22 12:00:00  o=1.04439 h=1.04450 l=1.04351 c=1.04417 atr=0.00156 trD=+1 tr4=+1  
+      5787 2025-01-22 13:00:00  o=1.04406 h=1.04482 l=1.04254 c=1.04373 atr=0.00161 trD=+1 tr4=+1  
+      5788 2025-01-22 14:00:00  o=1.04341 h=1.04341 l=1.04178 c=1.04286 atr=0.00163 trD=+1 tr4=+1  FILL 
+      5789 2025-01-22 15:00:00  o=1.04243 h=1.04254 l=1.04178 c=1.04232 atr=0.00159 trD=+1 tr4=+1  
+      5790 2025-01-22 16:00:00  o=1.04221 h=1.04254 l=1.04156 c=1.04232 atr=0.00155 trD=+1 tr4=+1  
+      5791 2025-01-22 17:00:00  o=1.04221 h=1.04232 l=1.04156 c=1.04199 atr=0.00149 trD=+1 tr4=+1  
+      ...
+      5829 2025-01-24 07:00:00  o=1.04581 h=1.04668 l=1.04504 c=1.04635 atr=0.00134 trD=+1 tr4=+1  
+      5830 2025-01-24 08:00:00  o=1.04635 h=1.04976 l=1.04624 c=1.04954 atr=0.00149 trD=+1 tr4=+1  
+      5831 2025-01-24 09:00:00  o=1.04954 h=1.05175 l=1.04943 c=1.04965 atr=0.00155 trD=+1 tr4=+1  EXIT
+      5832 2025-01-24 10:00:00  o=1.04965 h=1.04998 l=1.04899 c=1.04921 atr=0.00151 trD=+1 tr4=+1  
+
+=== USDJPY 1h (ny)  arm bar 9433  L=6  side=-1  edge=147.34900  risk=0.48000 (natural 0.14425, floor 0.48000)  sl=147.82900  tp=146.38900  -> STOP R=-1.000  fill-bar-stop=0
+    check: hiK[L]=147.47400 loK[L]=147.34900 height=0.12500 <= ATR[L]=0.19253 : True;  close=147.08900 vs hi+ATR=147.66653 / lo-ATR=147.15647;  trD=-1 tr4=-1
+    L=1: height 0.14099 vs ATR 0.19262 -> base=True; close beyond? up False dn False
+    L=2: height 0.11099 vs ATR 0.19667 -> base=True; close beyond? up False dn False
+    L=3: height 0.20200 vs ATR 0.19164 -> base=False; close beyond? up False dn False
+    L=4: height 0.20200 vs ATR 0.18954 -> base=False; close beyond? up False dn False
+    L=5: height 0.20200 vs ATR 0.19435 -> base=False; close beyond? up False dn False
+      9420 2025-08-27 14:00:00  o=148.08000 h=148.09399 l=147.81900 c=147.85899 atr=0.19366 trD=-1 tr4=+1  
+      9421 2025-08-27 15:00:00  o=147.86301 h=147.86600 l=147.68500 c=147.74200 atr=0.19275 trD=-1 tr4=+1  
+      9422 2025-08-27 16:00:00  o=147.74200 h=147.75400 l=147.33299 c=147.35300 atr=0.20906 trD=-1 tr4=+1  BASE 
+      9423 2025-08-27 17:00:00  o=147.36099 h=147.42799 l=147.28700 c=147.34900 atr=0.20420 trD=-1 tr4=+1  BASE 
+      9424 2025-08-27 18:00:00  o=147.35699 h=147.48900 l=147.34900 c=147.40199 atr=0.19961 trD=-1 tr4=+1  BASE 
+      9425 2025-08-27 19:00:00  o=147.40900 h=147.52100 l=147.40199 c=147.47400 atr=0.19385 trD=-1 tr4=+1  BASE 
+      9426 2025-08-27 20:00:00  o=147.47400 h=147.51700 l=147.36800 c=147.37900 atr=0.19065 trD=-1 tr4=+1  BASE 
+      9427 2025-08-27 21:00:00  o=147.40800 h=147.46600 l=147.24899 c=147.38300 atr=0.19253 trD=-1 tr4=+1  BASE 
+      9428 2025-08-27 22:00:00  o=147.37601 h=147.41299 l=147.19501 c=147.27200 atr=0.19435 trD=-1 tr4=+1  
+      9429 2025-08-27 23:00:00  o=147.27600 h=147.34300 l=147.21600 c=147.33701 atr=0.18954 trD=-1 tr4=+1  
+      9430 2025-08-28 00:00:00  o=147.33000 h=147.48900 l=147.27000 c=147.28999 atr=0.19164 trD=-1 tr4=+1  
+      9431 2025-08-28 01:00:00  o=147.29201 h=147.44701 l=147.18500 c=147.34000 atr=0.19667 trD=-1 tr4=-1  
+      9432 2025-08-28 02:00:00  o=147.33701 h=147.36700 l=147.22701 c=147.24200 atr=0.19262 trD=-1 tr4=-1  
+      9433 2025-08-28 03:00:00  o=147.24300 h=147.29100 l=147.07700 c=147.08900 atr=0.19415 trD=-1 tr4=-1  ARM 
+      9434 2025-08-28 04:00:00  o=147.08900 h=147.20799 l=147.07800 c=147.15700 atr=0.18957 trD=-1 tr4=-1  
+      9435 2025-08-28 05:00:00  o=147.15401 h=147.20799 l=147.07700 c=147.15700 atr=0.18538 trD=-1 tr4=-1  
+      9436 2025-08-28 06:00:00  o=147.06500 h=147.34599 l=146.99300 c=147.30200 atr=0.19735 trD=-1 tr4=-1  
+      9437 2025-08-28 07:00:00  o=147.30200 h=147.40300 l=147.14999 c=147.16200 atr=0.20133 trD=-1 tr4=-1  FILL 
+      9438 2025-08-28 08:00:00  o=147.16200 h=147.36900 l=147.12500 c=147.18300 atr=0.20438 trD=-1 tr4=-1  
+      9439 2025-08-28 09:00:00  o=147.18900 h=147.18900 l=147.06000 c=147.13400 atr=0.19899 trD=-1 tr4=-1  
+      9440 2025-08-28 10:00:00  o=147.13400 h=147.16499 l=146.90199 c=146.92200 atr=0.20357 trD=-1 tr4=-1  
+      ...
+      9503 2025-09-02 02:00:00  o=147.53600 h=147.71600 l=147.52200 c=147.65700 atr=0.16375 trD=-1 tr4=+1  
+      9504 2025-09-02 03:00:00  o=147.65700 h=147.75000 l=147.56700 c=147.69901 atr=0.16512 trD=-1 tr4=+1  
+      9505 2025-09-02 04:00:00  o=147.69901 h=147.86099 l=147.67900 c=147.72000 atr=0.16633 trD=-1 tr4=+1  EXIT
+      9506 2025-09-02 05:00:00  o=147.71700 h=147.92400 l=147.69299 c=147.91299 atr=0.17095 trD=-1 tr4=+1  
+
+=== GBPUSD 1h (ny)  arm bar 933  L=2  side=+1  edge=1.26778  risk=0.00520 (natural 0.00034, floor 0.00520)  sl=1.26258  tp=1.27818  -> STOP R=-1.000  fill-bar-stop=1
+    check: hiK[L]=1.26778 loK[L]=1.26752 height=0.00026 <= ATR[L]=0.00079 : True;  close=1.26887 vs hi+ATR=1.26857 / lo-ATR=1.26673;  trD=1 tr4=1
+    L=1: height 0.00085 vs ATR 0.00080 -> base=False; close beyond? up False dn False
+       924 2024-04-09 22:00:00  o=1.26781 h=1.26781 l=1.26760 c=1.26772 atr=0.00101 trD=+1 tr4=+1  
+       925 2024-04-09 23:00:00  o=1.26767 h=1.26781 l=1.26756 c=1.26775 atr=0.00096 trD=+1 tr4=+1  
+       926 2024-04-10 00:00:00  o=1.26776 h=1.26780 l=1.26741 c=1.26757 atr=0.00092 trD=+1 tr4=+1  BASE 
+       927 2024-04-10 01:00:00  o=1.26760 h=1.26778 l=1.26704 c=1.26762 atr=0.00091 trD=+1 tr4=+1  BASE 
+       928 2024-04-10 02:00:00  o=1.26767 h=1.26788 l=1.26727 c=1.26775 atr=0.00088 trD=+1 tr4=+1  BASE 
+       929 2024-04-10 03:00:00  o=1.26775 h=1.26788 l=1.26757 c=1.26767 atr=0.00084 trD=+1 tr4=+1  BASE 
+       930 2024-04-10 04:00:00  o=1.26760 h=1.26780 l=1.26748 c=1.26778 atr=0.00081 trD=+1 tr4=+1  BASE 
+       931 2024-04-10 05:00:00  o=1.26773 h=1.26804 l=1.26748 c=1.26752 atr=0.00079 trD=+1 tr4=+1  BASE 
+       932 2024-04-10 06:00:00  o=1.26760 h=1.26838 l=1.26740 c=1.26838 atr=0.00080 trD=+1 tr4=+1  
+       933 2024-04-10 07:00:00  o=1.26804 h=1.26887 l=1.26768 c=1.26887 atr=0.00083 trD=+1 tr4=+1  ARM 
+       934 2024-04-10 08:00:00  o=1.26887 h=1.26945 l=1.26852 c=1.26945 atr=0.00084 trD=+1 tr4=+1  
+       935 2024-04-10 09:00:00  o=1.26958 h=1.26979 l=1.26891 c=1.26963 atr=0.00084 trD=+1 tr4=+1  
+       936 2024-04-10 10:00:00  o=1.26960 h=1.27042 l=1.26953 c=1.27012 atr=0.00084 trD=+1 tr4=+1  
+       937 2024-04-10 11:00:00  o=1.26987 h=1.27005 l=1.26934 c=1.26949 atr=0.00084 trD=+1 tr4=+1  
+       938 2024-04-10 12:00:00  o=1.26949 h=1.27052 l=1.25978 c=1.26130 atr=0.00155 trD=+1 tr4=+1  FILL 
+       939 2024-04-10 13:00:00  o=1.26103 h=1.26103 l=1.25642 c=1.25701 atr=0.00178 trD=+1 tr4=-1  EXIT
+       940 2024-04-10 14:00:00  o=1.25663 h=1.25816 l=1.25614 c=1.25666 atr=0.00180 trD=+1 tr4=-1  
+       941 2024-04-10 15:00:00  o=1.25663 h=1.25664 l=1.25368 c=1.25409 atr=0.00189 trD=+1 tr4=-1  
+
+=== XAUUSD 4h (ny)  arm bar 631  L=8  side=+1  edge=2668.30005  risk=16.68587 (natural 16.68587, floor 12.00000)  sl=2651.61418  tp=2701.67179  -> STOP R=-1.000  fill-bar-stop=0
+    check: hiK[L]=2668.30005 loK[L]=2654.89990 height=13.40015 <= ATR[L]=32.85726 : True;  close=2704.39990 vs hi+ATR=2701.15731 / lo-ATR=2622.04264;  trD=1 tr4=1
+    L=1: height 8.30005 vs ATR 32.26856 -> base=True; close beyond? up False dn False
+    L=2: height 14.19995 vs ATR 32.46615 -> base=True; close beyond? up False dn False
+    L=3: height 30.30005 vs ATR 32.73278 -> base=True; close beyond? up False dn False
+    L=4: height 28.69995 vs ATR 32.90453 -> base=True; close beyond? up False dn False
+    L=5: height 33.80005 vs ATR 33.44335 -> base=False; close beyond? up False dn False
+    L=6: height 33.80005 vs ATR 33.27744 -> base=False; close beyond? up False dn False
+    L=7: height 22.20020 vs ATR 33.16032 -> base=True; close beyond? up False dn False
+       616 2024-12-05 23:00:00  o=2655.00000 h=2656.80005 l=2617.50000 c=2640.50000 atr=32.27933 trD=-1 tr4=-1  
+       617 2024-12-06 02:00:00  o=2640.50000 h=2666.69995 l=2629.69995 c=2659.80005 atr=32.61652 trD=-1 tr4=-1  
+       618 2024-12-06 06:00:00  o=2659.69995 h=2667.89990 l=2638.10010 c=2662.50000 atr=32.41533 trD=-1 tr4=-1  BASE 
+       619 2024-12-06 10:00:00  o=2662.10010 h=2665.30005 l=2637.30005 c=2657.39990 atr=32.09995 trD=-1 tr4=-1  BASE 
+       620 2024-12-06 14:00:00  o=2657.10010 h=2663.69995 l=2627.00000 c=2656.80005 atr=32.42852 trD=-1 tr4=-1  BASE 
+       621 2024-12-06 18:00:00  o=2656.69995 h=2660.89990 l=2633.39990 c=2654.89990 atr=32.07648 trD=-1 tr4=-1  BASE 
+       622 2024-12-08 23:00:00  o=2665.00000 h=2672.89990 l=2630.80005 c=2668.30005 atr=32.79244 trD=-1 tr4=-1  BASE 
+       623 2024-12-09 02:00:00  o=2668.50000 h=2670.39990 l=2636.69995 c=2660.00000 atr=32.85726 trD=-1 tr4=+1  BASE 
+       624 2024-12-09 06:00:00  o=2659.89990 h=2679.00000 l=2641.89990 c=2677.10010 atr=33.16032 trD=-1 tr4=+1  
+       625 2024-12-09 10:00:00  o=2677.30005 h=2689.50000 l=2654.69995 c=2688.69995 atr=33.27744 trD=-1 tr4=+1  
+       626 2024-12-09 14:00:00  o=2688.80005 h=2700.00000 l=2664.39990 c=2687.39990 atr=33.44335 trD=-1 tr4=+1  
+       627 2024-12-09 18:00:00  o=2687.39990 h=2687.50000 l=2661.60010 c=2683.00000 atr=32.90453 trD=-1 tr4=+1  
+       628 2024-12-09 23:00:00  o=2684.39990 h=2691.50000 l=2661.00000 c=2690.30005 atr=32.73278 trD=+1 tr4=+1  
+       629 2024-12-10 02:00:00  o=2690.19995 h=2696.89990 l=2667.89990 c=2691.30005 atr=32.46615 trD=+1 tr4=+1  
+       630 2024-12-10 06:00:00  o=2691.19995 h=2693.30005 l=2663.60010 c=2687.60010 atr=32.26856 trD=+1 tr4=+1  
+       631 2024-12-10 10:00:00  o=2687.60010 h=2705.80005 l=2676.80005 c=2704.39990 atr=32.03510 trD=+1 tr4=+1  ARM 
+       632 2024-12-10 14:00:00  o=2704.30005 h=2721.10010 l=2686.80005 c=2719.69995 atr=32.19688 trD=+1 tr4=+1  
+       633 2024-12-10 18:00:00  o=2719.80005 h=2721.69995 l=2717.19995 c=2721.50000 atr=30.21853 trD=+1 tr4=+1  
+       634 2024-12-10 23:00:00  o=2721.19995 h=2734.19995 l=2701.80005 c=2732.39990 atr=30.37434 trD=+1 tr4=+1  
+       635 2024-12-11 02:00:00  o=2732.39990 h=2741.00000 l=2712.00000 c=2727.80005 atr=30.27617 trD=+1 tr4=+1  
+       636 2024-12-11 06:00:00  o=2727.69995 h=2734.60010 l=2693.10010 c=2727.19995 atr=31.07788 trD=+1 tr4=+1  
+       637 2024-12-11 10:00:00  o=2727.30005 h=2733.10010 l=2702.10010 c=2732.10010 atr=31.07231 trD=+1 tr4=+1  
+       638 2024-12-11 14:00:00  o=2709.60010 h=2759.69995 l=2709.60010 c=2757.10010 atr=32.43142 trD=+1 tr4=+1  
+       639 2024-12-11 18:00:00  o=2757.19995 h=2759.00000 l=2728.39990 c=2753.80005 atr=32.30061 trD=+1 tr4=+1  
+       640 2024-12-11 23:00:00  o=2753.60010 h=2761.30005 l=2748.39990 c=2751.50000 atr=30.91487 trD=+1 tr4=+1  
+       641 2024-12-12 02:00:00  o=2751.30005 h=2751.89990 l=2743.10010 c=2748.50000 atr=29.33522 trD=+1 tr4=+1  
+       642 2024-12-12 06:00:00  o=2748.60010 h=2755.30005 l=2725.10010 c=2748.39990 atr=29.39699 trD=+1 tr4=+1  
+       643 2024-12-12 10:00:00  o=2748.39990 h=2750.50000 l=2714.00000 c=2726.19995 atr=29.90434 trD=+1 tr4=+1  
+       644 2024-12-12 14:00:00  o=2726.30005 h=2728.10010 l=2677.39990 c=2711.19995 atr=31.38976 trD=+1 tr4=-1  
+       645 2024-12-12 18:00:00  o=2711.30005 h=2711.89990 l=2683.60010 c=2705.19995 atr=31.16905 trD=+1 tr4=-1  
+       646 2024-12-12 23:00:00  o=2704.89990 h=2716.39990 l=2703.50000 c=2714.00000 atr=29.86411 trD=+1 tr4=-1  
+       647 2024-12-13 02:00:00  o=2714.00000 h=2714.89990 l=2706.69995 c=2709.10010 atr=28.31667 trD=+1 tr4=-1  
+       648 2024-12-13 06:00:00  o=2709.30005 h=2711.19995 l=2669.19995 c=2689.19995 atr=29.29405 trD=+1 tr4=-1  
+       649 2024-12-13 10:00:00  o=2689.39990 h=2695.10010 l=2659.00000 c=2681.10010 atr=29.78020 trD=+1 tr4=-1  FILL 
+       650 2024-12-13 14:00:00  o=2681.10010 h=2683.69995 l=2658.30005 c=2676.19995 atr=29.46732 trD=+1 tr4=-1  
+       651 2024-12-13 18:00:00  o=2676.30005 h=2677.30005 l=2647.89990 c=2665.89990 atr=29.46252 trD=+1 tr4=-1  EXIT
+       652 2024-12-15 23:00:00  o=2668.00000 h=2674.10010 l=2661.39990 c=2672.10010 atr=28.26521 trD=+1 tr4=-1  
+
+=== US30 4h: no setup matches the pick
+
+=== EURJPY 1h (ny)  arm bar 3509  L=5  side=-1  edge=158.17200  risk=0.72000 (natural 0.26313, floor 0.72000)  sl=158.89200  tp=156.73200  -> TARGET R=+2.000  fill-bar-stop=0
+    check: hiK[L]=158.39900 loK[L]=158.17200 height=0.22701 <= ATR[L]=0.36120 : True;  close=157.74100 vs hi+ATR=158.76021 / lo-ATR=157.81079;  trD=-1 tr4=-1
+    L=1: height 0.51801 vs ATR 0.35779 -> base=False; close beyond? up False dn True
+    L=2: height 0.41800 vs ATR 0.34000 -> base=False; close beyond? up False dn True
+    L=3: height 0.45000 vs ATR 0.34723 -> base=False; close beyond? up False dn True
+    L=4: height 0.45000 vs ATR 0.36240 -> base=False; close beyond? up False dn True
+      3497 2024-09-09 01:00:00  o=158.15500 h=158.45500 l=158.11000 c=158.42599 atr=0.39360 trD=-1 tr4=-1  
+      3498 2024-09-09 02:00:00  o=158.42500 h=158.44501 l=158.14500 c=158.25301 atr=0.38691 trD=-1 tr4=-1  
+      3499 2024-09-09 03:00:00  o=158.25500 h=158.38100 l=158.06200 c=158.17200 atr=0.38206 trD=-1 tr4=-1  BASE 
+      3500 2024-09-09 04:00:00  o=158.17300 h=158.48100 l=158.14700 c=158.35001 atr=0.37863 trD=-1 tr4=-1  BASE 
+      3501 2024-09-09 05:00:00  o=158.35100 h=158.43700 l=158.06799 c=158.18800 atr=0.37794 trD=-1 tr4=-1  BASE 
+      3502 2024-09-09 06:00:00  o=158.18800 h=158.29100 l=158.02600 c=158.22000 atr=0.36987 trD=-1 tr4=-1  BASE 
+      3503 2024-09-09 07:00:00  o=158.22099 h=158.50101 l=158.22000 c=158.31900 atr=0.36353 trD=-1 tr4=-1  BASE 
+      3504 2024-09-09 08:00:00  o=158.31799 h=158.49200 l=158.16100 c=158.39900 atr=0.36120 trD=-1 tr4=-1  BASE 
+      3505 2024-09-09 09:00:00  o=158.39700 h=158.69099 l=158.31300 c=158.63800 atr=0.36240 trD=-1 tr4=-1  
+      3506 2024-09-09 10:00:00  o=158.63800 h=158.72800 l=158.57800 c=158.61200 atr=0.34723 trD=-1 tr4=-1  
+      3507 2024-09-09 11:00:00  o=158.61000 h=158.72200 l=158.47600 c=158.61200 atr=0.34000 trD=-1 tr4=-1  
+      3508 2024-09-09 12:00:00  o=158.61000 h=158.67500 l=158.08600 c=158.12000 atr=0.35779 trD=-1 tr4=-1  
+      3509 2024-09-09 13:00:00  o=158.11900 h=158.12900 l=157.66400 c=157.74100 atr=0.36544 trD=-1 tr4=-1  ARM 
+      3510 2024-09-09 14:00:00  o=157.74001 h=157.84100 l=157.47501 c=157.60899 atr=0.36548 trD=-1 tr4=-1  
+      3511 2024-09-09 15:00:00  o=157.61400 h=157.86200 l=157.58501 c=157.80901 atr=0.35916 trD=-1 tr4=-1  
+      3512 2024-09-09 16:00:00  o=157.80800 h=157.93600 l=157.73801 c=157.86501 atr=0.34765 trD=-1 tr4=-1  
+      3513 2024-09-09 17:00:00  o=157.86600 h=157.91600 l=157.69099 c=157.71800 atr=0.33889 trD=-1 tr4=-1  
+      3514 2024-09-09 18:00:00  o=157.71600 h=157.83099 l=157.65401 c=157.70300 atr=0.32733 trD=-1 tr4=-1  
+      3515 2024-09-09 19:00:00  o=157.70000 h=157.79601 l=157.66499 c=157.79601 atr=0.31330 trD=-1 tr4=-1  
+      3516 2024-09-09 20:00:00  o=157.79300 h=158.02299 l=157.77499 c=157.96001 atr=0.30864 trD=-1 tr4=-1  
+      3517 2024-09-09 21:00:00  o=157.93600 h=158.03400 l=157.88901 c=157.94701 atr=0.29695 trD=-1 tr4=-1  
+      3518 2024-09-09 22:00:00  o=157.95399 h=157.98500 l=157.69400 c=157.87700 atr=0.29652 trD=-1 tr4=-1  
+      3519 2024-09-09 23:00:00  o=157.87801 h=158.16600 l=157.87801 c=158.00500 atr=0.29599 trD=-1 tr4=-1  
+      3520 2024-09-10 00:00:00  o=158.00500 h=158.27901 l=157.92400 c=158.25101 atr=0.30020 trD=-1 tr4=-1  FILL 
+      3521 2024-09-10 01:00:00  o=158.25200 h=158.36900 l=158.14900 c=158.26300 atr=0.29447 trD=-1 tr4=-1  
+      3522 2024-09-10 02:00:00  o=158.25900 h=158.27299 l=157.99001 c=158.24001 atr=0.29365 trD=-1 tr4=-1  
+      3523 2024-09-10 03:00:00  o=158.23700 h=158.27499 l=158.03900 c=158.11000 atr=0.28954 trD=-1 tr4=-1  
+      ...
+      3541 2024-09-10 21:00:00  o=156.95000 h=156.97501 l=156.76700 c=156.92400 atr=0.29255 trD=-1 tr4=-1  
+      3542 2024-09-10 22:00:00  o=156.93700 h=157.00101 l=156.85500 c=156.99300 atr=0.28208 trD=-1 tr4=-1  
+      3543 2024-09-10 23:00:00  o=156.96700 h=157.00999 l=156.71899 c=156.73599 atr=0.28272 trD=-1 tr4=-1  EXIT
+      3544 2024-09-11 00:00:00  o=156.73700 h=156.80400 l=156.50700 c=156.79601 atr=0.28374 trD=-1 tr4=-1  
