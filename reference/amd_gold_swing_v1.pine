@@ -1,0 +1,293 @@
+//@version=5
+// AMD Gold Swing v1 -- XAUUSD session AMD, George amd_session_bt "config B":
+//   model SESS (whole Asia range 00:00-07:00 UTC, NOT the tight sub-range) | 5m | entry = FVG edge | tp = swing | filter d (HL + stop >= 20x spread)
+// Source of truth: .../George/amd_session_bt/bt.py (scan() with tight=0, trades() tpmode=1 'swing', emode=0 'edge'), agg.py (filter d).
+// Derived from amd_session_v1.pine (SESSTIGHT, tp=asia). Changes vs v1: whole-Asia range, swing-high/low TP, XAU only. Everything else identical.
+// ALL times UTC. 5-minute chart only. State machine runs on CLOSED bars only (barstate.isconfirmed) -> no repaint.
+// Set alerts to "Once Per Bar Close".
+indicator("AMD Gold Swing v1", shorttitle="AMD Gold Swing v1", overlay=true, max_bars_back=600, max_boxes_count=100, max_lines_count=300, max_labels_count=100)
+
+// ---------------- inputs ----------------
+showHistory = input.bool(false, "Show history (keep old setups drawn)")
+spreadOvr   = input.float(0.0, "Spread override, price units (0 = 0.30 gold)", minval=0.0)
+minStopX    = input.float(20.0, "Min stop = X * 1x spread", minval=0.0)
+maxMssHours = input.float(3.0, "MSS must occur within N hours of sweep", minval=0.5)
+bufATR      = input.float(0.1, "Stop/TP buffer (ATR14 at MSS bar)", minval=0.0)
+colBox   = input.color(color.new(color.gray, 85), "Asia box")
+colLong  = input.color(color.teal, "Long color")
+colShort = input.color(color.red, "Short color")
+
+if timeframe.in_seconds() != 300
+    runtime.error("AMD Gold Swing v1: use the 5-minute chart (config B is 5m).")
+if not (str.contains(syminfo.ticker, "XAUUSD") or syminfo.ticker == "GOLD")
+    runtime.error("AMD Gold Swing v1: gold only (XAUUSD).")
+
+// ---------------- constants (UTC) ----------------
+H1 = 3600000
+M5 = 300000
+DAY = 86400000
+SWING_LOOKBACK = 300     // bt.py: lo = max(mss-300, 5); p in (lo, mss]
+SWING_K = 5              // bt.py: sh5/sl5 = engine_nr.pivots(h, l, 5)
+
+// gold 1x spread = run_bt.spread1('XAUUSD') = 0.30 price units; floor max(0.5*ATR, 2.0) as in bt.py for XAUUSD
+spread1x = spreadOvr > 0 ? spreadOvr : 0.30
+
+// ---------------- series ----------------
+atr = ta.atr(14)
+// confirmed k=2 fractal pivots (engine_nr.pivots): high >= later bars, > earlier bars (ties favour the earlier-bar side)
+isPH = high[2] > high[3] and high[2] > high[4] and high[2] >= high[1] and high[2] >= high[0]
+isPL = low[2] < low[3] and low[2] < low[4] and low[2] <= low[1] and low[2] <= low[0]
+
+// ---------------- state ----------------
+var int   phase = 9        // 0 wait asia close, 1 hunt sweep, 2 hunt MSS, 3 armed (limit pending), 4 filled, 9 done/idle
+var int   curDay = 0
+var int   sd = 0           // +1 long (swept Asia low), -1 short (swept Asia high)
+var float AH = na
+var float AL = na
+var int   asiaStart = na
+var int   sweepTime = na
+var int   extBar = na
+var float ext = na
+var float entryPx = na
+var float slPx = na
+var float tpPx = na
+var int   phIdx = -1
+var float phVal = na
+var int   plIdx = -1
+var float plVal = na
+var box   asiaBox = na
+var line  lnE = na
+var line  lnS = na
+var line  lnT = na
+var label lbS = na
+var label lbI = na
+
+evArmed = false
+evTouch = false
+evFail  = false
+evClose = false
+
+clearDrawings() =>
+    box.delete(asiaBox)
+    line.delete(lnE)
+    line.delete(lnS)
+    line.delete(lnT)
+    label.delete(lbS)
+    label.delete(lbI)
+
+if barstate.isconfirmed
+    ws = time - time % DAY
+    wa = ws + 7 * H1
+    wm = ws + 12 * H1
+    we = ws + 17 * H1
+    wx = ws + 21 * H1
+    dow = dayofweek(time, "UTC")
+    // ---- new UTC day ----
+    if ws != curDay
+        curDay := ws
+        phase := (dow >= dayofweek.monday and dow <= dayofweek.friday) ? 0 : 9
+        if not showHistory
+            clearDrawings()
+    // ---- phase 0: first bar at/after 07:00 -> whole Asia range = every bar of 00:00-07:00 UTC (bt.py scan, tight=0) ----
+    if phase == 0 and time >= wa
+        float hi = -1e300
+        float lo = 1e300
+        int cnt = 0
+        for k = 1 to 300
+            if time[k] < ws
+                break
+            cnt += 1
+            hi := math.max(hi, high[k])
+            lo := math.min(lo, low[k])
+        // python: asia coverage >= 70% of 84 expected 5m bars (and >= 3 bars), sweep window still open
+        if cnt >= 0.7 * 84 and cnt >= 3 and time < wm
+            AH := hi
+            AL := lo
+            asiaStart := bar_index - cnt
+            phase := 1
+        else
+            phase := 9
+    // ---- phase 1: first side taken in 07:00-12:00 (bar with both sides = no trade) ----
+    if phase == 1
+        if time >= wm
+            phase := 9
+        else
+            up = high > AH
+            dn = low < AL
+            if up and dn
+                phase := 9
+            else if up or dn
+                sd := up ? -1 : 1
+                sweepTime := time
+                extBar := bar_index
+                ext := up ? high : low
+                phase := 2
+                clearDrawings()
+                asiaBox := box.new(asiaStart, AH, bar_index, AL, border_color=color.gray, bgcolor=colBox)
+                lbS := label.new(bar_index, up ? high : low, "Sweep", style=up ? label.style_label_down : label.style_label_up, color=color.new(color.gray, 20), textcolor=color.white, size=size.tiny)
+    // ---- phase 2: track extreme, wait for MSS close beyond latest confirmed opposite k=2 swing; FVG in displacement ----
+    else if phase == 2
+        if time - sweepTime > maxMssHours * H1 or time > we - 2 * M5   // python: b < e1-1
+            phase := 9
+            clearDrawings()
+        else
+            if sd < 0 and high > ext
+                ext := high
+                extBar := bar_index
+            if sd > 0 and low < ext
+                ext := low
+                extBar := bar_index
+            // opposite Asia extreme hit before MSS -> abandon
+            if (sd < 0 and low <= AL) or (sd > 0 and high >= AH)
+                phase := 9
+                clearDrawings()
+            else
+                // pivot state read BEFORE this bar's update == LL[b-1]/LH[b-1]
+                bool mss = false
+                if sd < 0
+                    mss := plIdx >= 0 and close < plVal
+                else
+                    mss := phIdx >= 0 and close > phVal
+                if mss
+                    // last FVG in displacement: i from b down to ext+2
+                    float glo = na
+                    float ghi = na
+                    int nback = bar_index - extBar - 2
+                    for k = 0 to math.max(nback, -1)
+                        if k > nback
+                            break
+                        if sd < 0
+                            if high[k] < low[k + 2]
+                                glo := high[k]
+                                ghi := low[k + 2]
+                                break
+                        else
+                            if low[k] > high[k + 2]
+                                glo := high[k + 2]
+                                ghi := low[k]
+                                break
+                    if not na(glo)
+                        am = atr
+                        float e0 = sd > 0 ? ghi : glo           // edge first touched by the retrace
+                        float sl = ext - sd * bufATR * am
+                        float risk = math.abs(e0 - sl)
+                        float fl = math.max(0.5 * am, 2.0)      // gold distance floor (bt.py floorabs=2.0, floormult=0.5)
+                        if risk < fl
+                            sl := e0 - sd * fl
+                            risk := fl
+                        float buf = bufATR * am
+                        // ---- swing TP (bt.py trades() tpmode=1): nearest k=5 swing high (long) / low (short) not yet exceeded by any bar after it
+                        //      up to the MSS bar, with (swing -/+ buf) at least 1R from the entry. p=mss-k, k=5..299 (swing confirmed by p+5 <= mss).
+                        float tpS = na
+                        float run = sd > 0 ? high[0] : low[0]
+                        for j = 1 to SWING_K - 1
+                            run := sd > 0 ? math.max(run, high[j]) : math.min(run, low[j])
+                        for k = SWING_K to SWING_LOOKBACK - 1
+                            if bar_index - k < 6
+                                break
+                            bool piv = true
+                            for j = 1 to SWING_K
+                                if sd > 0
+                                    if not (high[k] > high[k + j] and high[k] >= high[k - j])
+                                        piv := false
+                                        break
+                                else
+                                    if not (low[k] < low[k + j] and low[k] <= low[k - j])
+                                        piv := false
+                                        break
+                            if piv
+                                if sd > 0 and high[k] > run
+                                    float cand = high[k] - buf
+                                    if cand - e0 >= risk and (na(tpS) or cand < tpS)
+                                        tpS := cand
+                                if sd < 0 and low[k] < run
+                                    float cand = low[k] + buf
+                                    if e0 - cand >= risk and (na(tpS) or cand > tpS)
+                                        tpS := cand
+                            run := sd > 0 ? math.max(run, high[k]) : math.min(run, low[k])
+                        bool ok = risk > 0 and sd * (e0 - sl) > 0 and not na(tpS) and risk >= minStopX * spread1x
+                        if ok
+                            entryPx := e0
+                            slPx := sl
+                            tpPx := tpS
+                            phase := 3
+                            evArmed := true
+                            col = sd > 0 ? colLong : colShort
+                            lnE := line.new(bar_index, e0, bar_index, e0, color=col, style=line.style_dashed, width=1)
+                            lnS := line.new(bar_index, sl, bar_index, sl, color=color.new(color.red, 0), width=1)
+                            lnT := line.new(bar_index, tpS, bar_index, tpS, color=color.new(color.green, 0), width=1)
+                            lbI := label.new(bar_index, e0, (sd > 0 ? "L " : "S ") + str.tostring(e0, format.mintick), style=label.style_label_left, color=color.new(col, 30), textcolor=color.white, size=size.tiny)
+                        else
+                            phase := 9      // python: MSS found but trade infeasible (no swing TP >=1R / stop too small) -> window consumed
+                            clearDrawings()
+    // ---- phase 3: limit order pending (bars before 17:00) ----
+    else if phase == 3
+        if time >= we
+            phase := 9
+            clearDrawings()
+        else
+            bool cancel = false
+            bool fill = false
+            if sd > 0
+                cancel := high >= tpPx and low > entryPx
+                fill := not cancel and low <= entryPx
+            else
+                cancel := low <= tpPx and high < entryPx
+                fill := not cancel and high >= entryPx
+            if cancel
+                phase := 9
+                clearDrawings()
+            else if fill
+                // filter d: (c) last confirmed k=2 swing (pre-this-bar state) formed after the extreme and is a higher low / lower high; (d) stop >= 20x spread at fill bar
+                bool hl = false
+                if sd > 0
+                    hl := plIdx > extBar and plVal > ext
+                else
+                    hl := phIdx > extBar and phVal < ext
+                bool sp20 = math.abs(entryPx - slPx) >= minStopX * spread1x
+                if hl and sp20
+                    phase := 4
+                    evTouch := true
+                    // fill bar: stop-only check (bt.py first_bar_stop_only)
+                    if (sd > 0 and low <= slPx) or (sd < 0 and high >= slPx)
+                        phase := 9
+                        evClose := true
+                else
+                    phase := 9
+                    evFail := true
+    // ---- phase 4: filled, track to SL / TP / 21:00 ----
+    else if phase == 4
+        bool sHit = sd > 0 ? low <= slPx : high >= slPx
+        bool tHit = sd > 0 ? high >= tpPx : low <= tpPx
+        if sHit or tHit or time >= wx
+            phase := 9
+            evClose := true
+    // ---- keep the single current setup drawn ----
+    if phase >= 2 and phase <= 4
+        box.set_right(asiaBox, bar_index)
+    if phase == 3 or phase == 4
+        line.set_x2(lnE, bar_index)
+        line.set_x2(lnS, bar_index)
+        line.set_x2(lnT, bar_index)
+    if evTouch
+        label.set_text(lbI, (sd > 0 ? "L FILL " : "S FILL ") + str.tostring(entryPx, format.mintick))
+    if evFail
+        label.set_text(lbI, "filter d failed")
+    // ---- pivot state update (AFTER use): pivot at bar-2 confirmed now ----
+    if isPH
+        phIdx := bar_index - 2
+        phVal := high[2]
+    if isPL
+        plIdx := bar_index - 2
+        plVal := low[2]
+
+// ---------------- alert plumbing (data-window only; used by {{plot()}} placeholders) ----------------
+live = phase == 3 or phase == 4 or evFail or evClose
+plot(live ? entryPx : na, "Entry", display=display.data_window)
+plot(live ? slPx : na, "SL", display=display.data_window)
+plot(live ? tpPx : na, "TP", display=display.data_window)
+plot(live ? float(sd) : na, "Side", display=display.data_window)
+
+alertcondition(evArmed, "AMD setup armed", "AMD Gold Swing v1 ARMED {{ticker}} side={{plot(\"Side\")}} (1=BUY LIMIT,-1=SELL LIMIT) entry={{plot(\"Entry\")}} SL={{plot(\"SL\")}} TP={{plot(\"TP\")}} | filter d (HL) is checked at touch: only act on 'AMD entry touched'.")
+alertcondition(evTouch, "AMD entry touched", "AMD Gold Swing v1 ENTRY TOUCHED & filter d passed {{ticker}} side={{plot(\"Side\")}} entry={{plot(\"Entry\")}} SL={{plot(\"SL\")}} TP={{plot(\"TP\")}}.")
+alertcondition(evFail, "AMD entry touched - filter d failed (cancel)", "AMD Gold Swing v1: entry touched but filter d FAILED on {{ticker}} - cancel/ignore this setup.")

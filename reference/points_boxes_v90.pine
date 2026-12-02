@@ -1,0 +1,2126 @@
+//@version=6
+indicator("Points Boxes v90 (= scanner v23.2 GATED_CUTS)", shorttitle="PB v90", overlay=true, max_boxes_count=100, max_lines_count=500, max_labels_count=500, max_bars_back=1000)
+// v66 gate 2x: 2019-22 n=3033 33.1% +142.38R tpd=2.905 | 2023-24 n=1470 34.4% +123.28R tpd=2.816 | 2025-26 n=1513 34.4% +137.05R tpd=3.032 | PASS vs v65 dR -8.21/+9.15/+1.72 dTpd +0.039 totalR +400.1->+402.7
+// v67 gate 2x: 2019-22 n=2997 34.1% +169.21R tpd=2.871 | 2023-24 n=1460 34.8% +112.70R tpd=2.797 | 2025-26 n=1495 35.5% +157.17R tpd=2.996 | PASS vs v66 dR +26.83/-10.58/+20.12 totalR +402.7->+439.1
+// v68 gate 2x: 2019-22 n=3024 33.9% +228.35R tpd=2.897 | 2023-24 n=1478 34.0% +105.37R tpd=2.831 | 2025-26 n=1520 35.0% +169.54R tpd=3.046 | PASS vs v67 dR +59.14/-7.33/+12.37 totalR +439.08->+503.26. XAU 2H @20x=6.0 unchanged +9.75/+40.61/+54.46.
+// v69 gate 2x: 2019-22 n=3028 33.2% +220.53R tpd=2.900 | 2023-24 n=1481 33.5% +120.50R tpd=2.837 | 2025-26 n=1524 34.3% +169.53R tpd=3.054 | PASS vs v68 dR -7.82/+15.13/-0.01 dN=+11 totalR +503.26->+510.56
+// v70 gate 2x: 2019-22 n=3309 32.2% +283.05R tpd=3.170 | 2023-24 n=1701 31.6% +135.25R tpd=3.259 | 2025-26 n=1690 32.7% +217.01R tpd=3.387 | PASS vs v69 dR +62.52/+14.75/+47.48 totalR +510.56->+635.31 3xPASS
+// v71 gate 2x: 2019-22 n=3365 31.7% +389.09R tpd=3.223 | 2023-24 n=1749 30.4% +129.70R tpd=3.351 | 2025-26 n=1735 32.1% +229.33R tpd=3.477 | PASS vs v70 dR +106.04/-5.55/+12.32 totalR +635.31->+748.12 3xPASS
+// v72 gate 2x: 2019-22 n=3490 31.4% +441.43R tpd=3.343 | 2023-24 n=1848 29.8% +144.10R tpd=3.540 | 2025-26 n=1823 31.8% +268.83R tpd=3.653 | PASS vs v71 dR +52.34/+14.40/+39.50 totalR +748.12->+854.36 3xPASS
+// v73 gate 2x: 2019-22 n=3686 31.9% +506.02R tpd=3.531 | 2023-24 n=1946 30.2% +169.77R tpd=3.728 | 2025-26 n=1933 31.7% +284.45R tpd=3.874 | PASS vs v72 dR +64.59/+25.67/+15.62 totalR +854.36->+960.24 3xPASS. AUDJPY 4H floor stays 20x=0.36.
+// v74 gate 2x: 2019-22 n=3876 32.2% +563.34R tpd=3.713 | 2023-24 n=2003 30.4% +174.75R tpd=3.837 | 2025-26 n=1990 32.1% +307.97R tpd=3.988 | PASS vs v73 dR +57.32/+4.98/+23.52 totalR +960.24->+1046.06 3xPASS
+// v75 gate 2x: 2019-22 n=3868 32.3% +593.50R tpd=3.705 | 2023-24 n=2001 30.1% +159.04R tpd=3.833 | 2025-26 n=1984 32.0% +371.73R tpd=3.976 | PASS vs v74 dR +30.16/-15.71/+63.76 totalR +1046.06->+1124.27 3xPASS. XAU 2H no TP + 3xATR trail, floor 6.0 stays.
+// v76 gate 2x: 2019-22 n=3763 32.6% +634.53R tpd=3.604 | 2023-24 n=1960 30.0% +162.96R tpd=3.755 | 2025-26 n=1945 32.4% +398.03R tpd=3.898 | PASS vs v75 dR +41.03/+3.92/+26.30 totalR +1124.27->+1195.52 3xPASS
+// v77 gate 2x: 2019-22 n=3783 32.6% +643.21R tpd=3.624 | 2023-24 n=1975 30.1% +175.37R tpd=3.784 | 2025-26 n=1997 32.4% +436.60R tpd=4.002 | PASS vs v76 dR +8.68/+12.41/+38.57 totalR +1195.52->+1255.18 3xPASS
+// v78 gate 2x: 2019-22 n=3883 32.7% +695.28R tpd=3.719 | 2023-24 n=2020 29.7% +173.10R tpd=3.870 | 2025-26 n=2064 32.1% +438.61R tpd=4.136 | PASS vs v77 dR +52.07/-2.27/+2.01 totalR +1255.18->+1306.99 3xPASS
+// v79 = live_scan v13.0 XAU1H_6R (sweep_pp, Dukascopy, picked on 2019-22 only): XAUUSD 1H 10x floor, TP fixed 6R, 4H close vs EMA50 must agree, prior forex day must be WITH the trade; Midnight hard + low-vol gate OFF on XAU 1H. 2x 2015-18/19-22/23-24/25-26 +10.52/+105.02/+18.89/+35.80R, 3x +2.93/+96.07/+13.58/+33.21R, top-10 removed +110.4R, floor neighbours 5x/15x + in all windows.
+// v80 = live_scan v14.0 NAS8H_6R: NAS100 8H P3 book (17:00 NY 8H grid, market next 8H open, SL p3, floor 10x=34.5pt, TP 6R, 1H ATR14 pct500 < 0.40, prior forex day not against). 2x 2015-18/19-22/23-24/25-26 +15.94/+103.82/+48.15/+16.75R, 3x +14.91/+102.23/+46.69/+16.39R. SCANNER-ONLY: TradingView 480 bars are not on the 17:00 NY grid, so this script does not mark it. Also XAU 1H prior-day WITH now needs |C-O| >= 0.3*ATR14(daily, SMA TR), as in the sweep.
+// v81 = live_scan v18.0 EURJPY8H_5R: EURJPY 8H P3 book (17:00 NY 8H grid, market next 8H open, SL p3, floor 5x=0.09, TP 5R, last closed daily close on the trade side of daily EMA50 or flat). 2x 2015-18/19-22/23-24/25-26 +7.26/+24.31/+14.22/+34.00R, 3x +4.44/+20.95/+13.33/+32.50R. SCANNER-ONLY (TV 480 bars are not on the 17:00 NY grid); no chart logic changed vs v80.
+// v82 = live_scan v20.0 OVR15M_FLOOR. Labels now follow the scanner: v10.1/v11.2 + v15/v17 log-only books show BLOCK (1H EURJPY/GBPAUD/GBPJPY/USDJPY/AUDJPY/CADJPY, EURUSD 2H+4H),
+//   v11.1 XAU 2H (room>=2.0R, PW else 2R TP, trail removed, PT-Friday skip), v12+v20 15m SELL override (GBPUSD/EURUSD/EURJPY/GBPJPY on a 15m chart, must clear the 1H floor),
+//   v16 late-entry guard (room min max(1R, book min); 'no entry past' line), v19 GBPUSD 1H stop >= 0.75x 1H ATR14 (SMA true range, as pointsboxes.atr).
+//   Also fixes two stray v77 lines (XAGUSD 'tgt :=' pasted into the room-min and session chains) that stopped v77-v81 compiling.
+// v90 = v89 + live_scan v23.2 GATED_CUTS (Replay 2026-12-01 ~11:55 PT), three tightenings that passed backtest-2026-12-01/replay/gate_ABC (2x/3x R gained 2015-18/2019-22/2023-24/2025-26):
+//   [1] "BLOCK: LTF_HOUR_CUT": generic 15m/30m rows blocked when the fill bar (signal-bar close) opens NY hour 11 or 14-18 (not v12 15m override sells, not XAU 15m book): +89.5/+221.1/+77.6/+6.0R 2x, +98.5/+251.1/+89.0/+20.3R 3x.
+//   [2] "BLOCK: ATR_STOP<1.0": EURNZD/GBPNZD/NZDUSD 1H skip stop < 1.0 x ATR14 (SMA true range at the p3 confirm bar): +7.0/+8.5/+0.0/+3.2R 2x, +7.3/+8.8/+0.0/+3.3R 3x.
+//   [3] "BLOCK: NZDUSD1H_TIME": NZDUSD 1H skip fills 12:00-16:59 NY and NY Fridays: +9.3/+3.7/+2.1/+1.8R 2x, +10.2/+4.5/+2.2/+2.0R 3x. NOT shipped: sweep_ok, fvg_at_break, C, D, G2. No cap/risk change.
+// v89 = v88 label-only fix (Replay 2026-12-01 10:23 PT, George/Sentinel): table no longer says 15m/30m log-only; LTF block already off since v87, no logic change.
+// v88 = v87 + live_scan v23.1 LTF_CUT (Replay 2026-12-01 ~09:35 PT): LTF stays open; 14 generic 15m/30m pair+side slices -> "BLOCK: LTF slice cut v23.1 (10y red)":
+//   EURUSD 30m buy+sell, AUDUSD 30m sell (2015-18 holdout red too); USDJPY 15m+30m sells, AUDJPY 15m sell, GBPAUD 30m+15m buys, USDCAD 30m buy,
+//   EURNZD 30m buy, EURAUD 15m buy, USDCHF 30m buy+sell, CHFJPY 15m sell (red 2x+3x every 2019-22/23-24/25-26 window). NOT cut: GBPUSD 30m sell, XAUUSD 30m sell (holdout green at 2x).
+// v87 = v86 + live_scan v23.0 LTF_OPEN (Replay 2026-12-01 ~09:30 PT): v2.55 15m/30m log-only block off (lvLtfBlockOn=false); floor, room, whitelist, v12 15m ovr sells log-only unchanged.
+// v85 = v84 + live_scan v22.2 JPYCUT_ACCT (Replay 2026-12-01 ~08:20 PT): NZDJPY 1H + CHFJPY 1H books log-only (2x 2019-22/23-24/25-26
+//   NZDJPY -17.55/-0.48/-7.06R 3x 19-26 -31.21R; CHFJPY -0.47/+17.69/-32.41R 3x -24.79R). Account-aware currency cap is scanner-only (needs live positions).
+// v84 also mirrors live_scan v22.1 FIXALL (Replay 2026-12-01 ~08:15 PT): v12 15m override sells GBPUSD/EURUSD/EURJPY/GBPJPY -> BLOCK log-only;
+//   EXECUTE_MODE input can no longer lift the 1H stop floor (floor always on, v22.1 [4]). CHF 1H buys: EURCHF and NZDCHF both stay log-only (split test, REPORT.md).
+//   Currency cap, add allowlist and UNTESTED tag need live positions / logs and are scanner-only.
+// v84 also mirrors live_scan v22.0 CUTBOOKS (Replay 2026-12-01 ~08:15 PT): USDCAD 1H + EURAUD 1H books log-only, and CHF 1H buys (EURCHF/NZDCHF BUY) log-only;
+//   EURCHF/NZDCHF 1H sells unchanged. Rule: negative in >=2 of 2019-22/23-24/25-26 at 2x AND 2019-26 <0 at 3x (backtest-2026-12-01/replay/cutbooks/REPORT.md).
+// v84 = v83 + AUDUSD PD/ATR prior-day uses the 0.3 ATR flat band (Pine-only fix, scanner already did this; Rewind block review backtest-2026-12-01/replay/rewind_blocks/REPORT.md).
+// v83 = live_scan v21.0 NEP_SYNC (Replay 2026-12-01). no_entry_past is the single late-fill rule. The 'no entry past' line is now rounded
+//   exactly as the scanner prints it (XAU/XAG/US30/NAS100 2 dp, JPY 3 dp, other FX 5 dp) and the STALE test uses that rounded value, so
+//   chart, live_scan_v2.py and livescan/preplace_check.py show one identical number. The 25% room-used rule is NOT included (team dropped it).
+//   Also v21.0: EURUSD 1H book log-only (BLOCK label; 2x 2019-22/23-24/25-26 -41.24/-1.04/-3.67R). 15m EURUSD override sells unchanged.
+//   v20.1-v20.3 per-currency cap is not mirrored (needs live positions). No other logic changed vs v82.
+
+// =====================================================================
+// Price action only. No ATR, no percentages.
+//
+// v16 rebuild: every timeframe's boxes are now built ON that timeframe's own full history (Weekly boxes from all Weekly candles, and so on),
+// so the same box is found no matter which chart you are on. On a lower chart the box is then REFINED: instead of the whole wick of the
+// Weekly / Daily / 4H candle, it is cut down to the wick of the lower-timeframe candle that actually made that high or low.
+//
+// POINT   a swing high or swing low (a candle with lower highs / higher lows on each side). Its area is the wick of that candle.
+// BOX     drawn only where an area QUALIFIES: price closes clear of the first point's candle, then a later swing comes back into the area.
+//         A box whose move away has not closed through the last swing on the other side is WEAK and is not drawn.
+// COLOR   follows the last close on the chart: close above the box = bullish, below = bearish, inside = neutral.
+//         A box on the opposite side from where its points formed is FLIPPED and gets a bold "+" (now under price) or "-" (now over price).
+// BOS     a candle of the box's timeframe closes past the box, past every point on it, and past the last swing beyond it.
+//         It is a setup only if price took the other side of the box first.
+// ENTRY   after the BOS, one full candle that does not touch the box, then the first return to it. Entry 2 = the next return after a new swing away.
+// Shown per timeframe: the box with the live setup, the nearest box above price, the nearest box below price, and the last box that held.
+// =====================================================================
+swingN   = input.int(2, "Point = swing with this many candles on each side", minval=1, maxval=10, group="Points")
+needPts  = input.int(2, "Points needed before a box is drawn", minval=2, maxval=6, group="Points")
+thinN    = input.int(3, "A point with almost no wick: its area is this share of its candle, from the tip (3 = a third, 4 = a quarter)", minval=2, maxval=10, group="Points", tooltip="A point's area is the wick of its swing candle. When the wick is shorter than this share of the candle, the area would be a hairline, so it is widened to this share of the candle, measured from the tip. Before v51 it was widened to the whole body, which made a very tall box on a big candle. A higher number gives thinner boxes.")
+leaveOn  = input.bool(true, "A point only counts after price closed clear of the last point's candle", group="Points")
+weakHide = input.bool(true, "Hide weak areas: boxes whose move away has not broken structure", group="Points")
+maxCross = input.int(2, "Drop a box after price has closed through it this many times", minval=1, maxval=5, group="Points", tooltip="The first close through a box is a flip: support becomes resistance or the other way round, and the box stays. A second close through it, back the other way, means the area no longer matters and the box is removed. A box also loses its held tag the moment price closes through it.")
+maxAge   = input.int(300, "Drop a box this many candles after its last point (candles of its timeframe)", minval=20, maxval=2000, group="Points")
+structOn = input.bool(true, "BOS must also break the last swing beyond the box", group="Setup")
+needDev  = input.bool(true, "Setup only if price took the other side of the box first", group="Setup")
+entOn    = input.bool(true, "Show BOS and entries", group="Setup")
+bosLine  = input.bool(true, "Line at the level the BOS broke", group="Setup")
+fvgOn    = input.bool(true, "Show the gap (FVG) the BOS move left behind", group="Setup", tooltip="When the move that makes the BOS jumps so fast that 3 candles in a row leave a hole between the first candle and the third, that hole is the gap. After a BOS, price often comes back only as far as the gap and never reaches the box. The gap is drawn as a gray box tagged FVG, it counts as a box for sweeps and box sweeps, and it is removed once a candle of its timeframe closes through it.")
+fvgCol   = input.color(#8a8d96, "Gap (FVG) box", group="Colors")
+entTxt   = input.bool(false, "Show the words: 1H entry, 4H entry, D entry, W entry (and entry 2)", group="Setup", tooltip="Off by default. The BOS mark and its line stay. The entry alerts still work.")
+ent2On   = input.bool(true, "Show entry 2", group="Setup")
+showW    = input.bool(true, "Weekly boxes", group="Display")
+showD    = input.bool(true, "Daily boxes", group="Display")
+show4    = input.bool(true, "4H boxes", group="Display")
+show1    = input.bool(true, "1H boxes (on 1H and lower charts)", group="Display")
+refineOn = input.bool(true, "Refine higher-timeframe boxes on lower charts", group="Display", tooltip="A Weekly box on a 1H chart is cut down to the wick of the 1H candle that made that Weekly high or low, so it is not as tall. Same for Daily and 4H boxes. The Weekly chart still shows the full Weekly wick. If the lower-timeframe candles are not available that far back, the full box is used.")
+freshOn  = input.bool(true, "Fresh boxes only: hide a box once price has gone through it", group="Display", tooltip="A box is fresh until price goes from one side of it to the other. A box that sat under price is hidden the moment price is below its bottom, and a box that sat over price is hidden the moment price is above its top, without waiting for the Weekly or Daily candle to close. The next fresh box in that direction is shown instead. The box with a live BOS setup is not affected, because a setup only exists after a box has been closed through.")
+heldOn   = input.bool(true, "Always show the last box that HELD, per timeframe", group="Display")
+noLap    = input.bool(true, "No overlapping boxes: the higher timeframe wins, then the box with the most points", group="Display")
+dNear    = input.bool(true, "Show a box only when price is approaching it or it is inside the recent chart range", group="Display", tooltip="Approaching = the gap between price and the box is no bigger than the previous day's range, times the setting below. The bigger of the last 2 days is used, so a short Sunday or holiday candle does not hide everything. A Weekly box uses the previous week's range only on the Daily and Weekly charts. On charts under the Daily it uses the previous day's range like every other box, so it shows only when price can reach it in about a day. This covers Weekly, Daily, 4H and 1H boxes, the gap (FVG) and the box with a live setup. This applies on every chart, including the Daily and Weekly charts themselves.")
+viewN    = input.int(150, "A box also shows when it sits inside the price range of the last (chart candles)", minval=20, maxval=900, group="Display", tooltip="The high and low of the last 150 candles on the chart you are looking at is roughly what is on your screen. A box inside that range cannot squeeze the chart, so it is shown even when price has moved more than a day's range away from it. A box outside that range is shown only when price is approaching it. On a 15m chart 150 candles is about a day and a half. On a 4H chart it is about 5 weeks.")
+trendOn  = input.bool(true, "Trend read, bottom right: are the Daily and the 4H in the same trend", group="Display", tooltip="Trend is read from structure only. Up = the last finished candle of that timeframe that broke a swing closed above the latest swing high. Down = it closed below the latest swing low. The swing size is the same setting the points use. The text is teal when both are up, rose when both are down, gray when they do not agree.")
+offOn    = input.bool(true, "Small text, bottom right: the next zone of each timeframe that is out of view", group="Display", tooltip="When a timeframe has no zone drawn above price or below price, this line names its next one and the price it sits at, without drawing it. Example: D 4,890 with an up arrow = the next Daily zone is above, at 4,890.")
+capN     = input.int(2, "4H and 1H: show only this many areas each, the most recent first (0 = no limit)", minval=0, maxval=6, group="Display", tooltip="Counts boxes and single points of that timeframe together. The most recent area is picked first. Daily and Weekly are not limited by this setting: use their own switches to hide them.")
+wLine    = input.bool(true, "On charts under the Daily, draw a Weekly box as 1 line (the edge nearest price)", group="Display")
+recentOn = input.bool(true, "When no Daily / 4H / 1H box is near on a side, show its most recent point there", group="Display", tooltip="After a straight run price leaves every box far behind and no new area has 2 points yet. Then the newest swing high above price and the newest swing low below price are drawn as lighter boxes tagged with a dot (D . or 4H . or 1H .). They are single points, not qualified boxes: once a second point comes back to one, it becomes a normal box.")
+dGap     = input.float(1.0, "Approaching = within this many previous ranges", minval=0.25, maxval=5, step=0.25, group="Display")
+midOn    = input.bool(true, "Thin line through the middle of each box", group="Display")
+tagOn    = input.bool(true, "Tag each box with its timeframe", group="Display")
+extBars  = input.int(8, "Run boxes past the last candle by (candles)", minval=0, maxval=100, group="Display")
+swOn     = input.bool(true, "Mark sweeps: old lows (or highs) taken, then a V back", group="Sweep", tooltip="Bullish sweep: a candle trades under one or more earlier swing lows of this chart, and within 2 candles price closes back above the swept low, with the closes making a V (a lower close, then a higher close: the V a line chart shows). Bearish is the mirror with swing highs. The line is drawn along the swept low from the oldest low that was taken to the candle that swept it, and the 2 candles of the V are colored.")
+swN      = input.int(5, "Sweep: a low / high counts when it has this many candles on each side", minval=2, maxval=20, group="Sweep")
+swND     = input.int(13, "Sweep on the Daily chart: candles on each side", minval=2, maxval=30, group="Sweep", tooltip="In the 2012 to 2022 test on 10 FX and gold markets, Daily sweeps got better as the swept swing got bigger: 13 candles on each side made +0.26 R after spread at a 2R target on 155 trades in 2018 to 2022 (rule chosen on 2012 to 2017). 5 on each side made about +0.10 R.")
+swSize   = input.float(0.0, "Sweep: the 2 sweep candles must span at least this many average candles (0 = off)", minval=0, maxval=5, step=0.25, group="Sweep", tooltip="Span = from the sweep extreme to the close of the 2nd candle, compared with the plain average high-to-low range of the 10 candles before the sweep. This is an average of candle ranges, so leave it at 0 if you want strict price action only. In the tests, bigger sweeps were the only feature that held on every timeframe, and sweeps under 1 average candle were the worst group. The 1H candidate used 1.67 with a level at least 100 candles old.")
+swBars   = input.int(3, "Sweep: price must close back within this many candles", minval=2, maxval=5, group="Sweep", tooltip="2 = the candle that takes the level, or the next one, has to close back. 3 allows 1 more candle, which is what a sweep into a box often needs on the 1H: one candle pushes in, the next stalls, the third closes back out.")
+swBoxOn  = input.bool(true, "Also mark a BOX sweep: price pushes into a box and closes back out", group="Sweep", tooltip="No earlier swing has to be taken. Price comes up into a tracked box from below (or down into one from above), and within the candle count above it closes back out the side it came from, with the same V rule. The line is drawn on the edge of the box and the word is Box sweep.")
+swMinAge = input.int(20, "Sweep: the oldest low / high taken must be at least this many candles old", minval=0, maxval=1000, group="Sweep", tooltip="A sweep of a low that formed only a few candles ago is ignored. In the 2012 to 2022 test on Daily candles, sweeps of lows 30 or more candles old did clearly better than sweeps of fresh lows. On 1H and 4H candles the age made no difference. 0 = any age.")
+swAtBox  = input.bool(true, "Sweep: only when it happens at a box", group="Sweep", tooltip="A bullish sweep counts only when price comes down into a tracked Weekly, Daily, 4H or 1H box from above it and does not close under the box. A bearish sweep counts only when price comes up into a box from below and does not close over it. Sweeps while price is chopping inside a box are not marked. Turn off to mark every sweep on the chart.")
+swMax    = input.int(3, "Sweeps to keep on the chart", minval=1, maxval=20, group="Sweep")
+swTxtOn  = input.bool(false, "Print the words Sweep and Box sweep next to the mark", group="Sweep", tooltip="Off by default: the line and the shading already show it. A swing sweep has a long line along the old highs or lows. A box sweep has a short line on the edge of the box.")
+swLnCol  = input.color(#0b5d5e, "Sweep line", group="Sweep")
+swLnW    = input.int(2, "Sweep line thickness", minval=1, maxval=4, group="Sweep")
+swBarUp  = input.color(#f2a900, "The 2 candles of a bullish sweep (lows taken)", group="Sweep")
+swBarDn  = input.color(#7e57c2, "The 2 candles of a bearish sweep (highs taken)", group="Sweep")
+swRec    = input.float(0.5, "Sweep: the close back must recover at least this share of the drop (the V)", minval=0, maxval=1, step=0.1, group="Sweep", tooltip="Measured on the 2 sweep candles. For a bullish sweep: from the close before them, down to the sweep low, and back up to the 2nd candle's close. 0.5 = the close has come back at least halfway. 1 = it has come all the way back to where it started, a full V. 0 = any close back above the swept low.")
+swKill   = input.bool(true, "Remove a sweep as soon as a candle closes back through the swept level", group="Sweep", tooltip="A sweep only stays a sweep while price holds on the right side of the line. The first candle that closes back under a swept low (or over a swept high) deletes the line, the word and the highlight.")
+swHiOn   = input.bool(true, "Shade the part of the sweep that went past the line (removed if the sweep fails)", group="Sweep")
+swBarOn  = input.bool(false, "Recolor the 2 sweep candles themselves (cannot be undone if the sweep fails)", group="Sweep", tooltip="TradingView cannot take a candle color back once it is painted, so a failed sweep keeps its colored candles. The shaded box can be removed, so it is the default.")
+hsOn     = input.bool(true, "Mark the 1-2-3 reversal and its line", group="1-2-3", tooltip="Bearish: 1 = a swing high, 2 = the swing low after it, 3 = a swing high that stays under 1. Break = a candle closes under 2. Bullish is the mirror. It is removed if price closes past 1, or the line is not broken in time.")
+hsTf     = input.timeframe("60", "1-2-3 is built on this timeframe (so it is the same on every chart)", group="1-2-3", tooltip="The swings are read from this timeframe's candles no matter which chart is open, so the 15m, 1H, 4H and Daily charts all show the same 1, 2, 3 and Break in the same places. 1H is the default because a fast turn, like a V off a sweep, makes its swing 2 and swing 3 on the 1H long before the 4H has any pullback to count. Set it to 240 or D for the bigger pattern.")
+hs4On    = input.bool(true, "1-2-3: also show the 4H one (on 4H charts and lower)", group="1-2-3", tooltip="A second 1-2-3 built on 4H candles. Its marks carry the tag 4H, for example 1 4H and Break 4H. The current one is shown. It is removed when a candle closes back past its swing 1.")
+hsDOn    = input.bool(true, "1-2-3: also show the Daily one (on Daily charts and lower)", group="1-2-3", tooltip="A third 1-2-3 built on Daily candles. Its marks carry the tag D.")
+obOn     = input.bool(true, "After a 4H or Daily 1-2-3 Break: box the last opposite candle before the move", group="1-2-3", tooltip="Bullish Break (close over swing 2): the box is the last bearish candle before the up move. Bearish Break (close under swing 2): the box is the last bullish candle before the down move. The candle is taken from the pattern's own timeframe (4H or Daily), searching back from the Break candle as far as swing 2. Only the 4H and Daily patterns get this box, not the 1H one. The box is removed with its pattern, and it is hidden once price closes through its far side.")
+obWick   = input.bool(false, "That box covers the whole candle with its wicks (off = the body only)", group="1-2-3")
+obPrevOn = input.bool(true, "Also keep the Demand / Supply box of the 1-2-3 before the current one", group="1-2-3", tooltip="When a new 4H or Daily 1-2-3 replaces the current one, the old one's box stays as the previous Demand or Supply. It is removed for good once a candle closes through its far side.")
+obCol    = input.color(#9a9ca3, "That box", group="1-2-3")
+hsN      = input.int(2, "1-2-3: a swing has this many candles on each side", minval=2, maxval=10, group="1-2-3")
+hsAtBox  = input.bool(false, "1-2-3: only when swing 1 is at a box or a gap (FVG)", group="1-2-3", tooltip="Off by default, so the most recent 1-2-3 always shows. When on, swing 1 has to be inside a tracked box or gap, or have pushed through it by no more than the box's own height (a sweep through the box counts).")
+hsPrevOn = input.bool(true, "1-2-3: also show the one before the current one (fainter)", group="1-2-3")
+hsLife   = input.int(40, "1-2-3: drop it if the line is not broken within (candles of its timeframe)", minval=5, maxval=300, group="1-2-3")
+hsT1     = input.string("1", "Text for the first swing", group="1-2-3")
+hsT2     = input.string("2", "Text for the middle swing (the extreme)", group="1-2-3")
+hsT3     = input.string("3", "Text for the third swing", group="1-2-3")
+hsT4     = input.string("Break", "Text for the close through the line", group="1-2-3")
+hsCol    = input.color(#5d606b, "Head and shoulders text and neckline", group="1-2-3")
+baseOn   = input.bool(true, "Base line: the strongest area where price left a consolidation, among those price is approaching", group="Base", tooltip="A consolidation = several candles in a row that all share a common price (their ranges overlap). A base = a consolidation that price then closed out of and has not come back to. Its strength = how far price travelled away from it, compared with the height of the consolidation. After a bearish 1-2-3 the line is drawn on the strongest untouched base BELOW price (where price launched up). After a bullish 1-2-3 it is the strongest untouched base ABOVE price (where price dropped from). With no 1-2-3, both are shown.")
+baseTf   = input.timeframe("D", "Base: built on this timeframe (the same on every chart)", group="Base")
+baseM    = input.int(5, "Base: candles in the consolidation", minval=3, maxval=20, group="Base")
+baseLook = input.int(250, "Base: only consolidations from the last (candles of its timeframe)", minval=20, maxval=2000, group="Base", tooltip="250 Daily candles is about 1 year. Older bases are ignored, so the line stays in the current price area and does not jump to a level from years ago.")
+baseCol  = input.color(#3d5a80, "Base line", group="Base")
+bullCol  = input.color(#6f9a94, "Bullish box: price has closed ABOVE it", group="Colors")
+bearCol  = input.color(#b58c8c, "Bearish box: price has closed BELOW it", group="Colors")
+neutCol  = input.color(#9a9ca3, "Price is inside the box", group="Colors")
+dnCol    = input.color(#a8545a, "Bearish text (BOS, entry)", group="Colors")
+upCol    = input.color(#3f7f78, "Bullish text (BOS, entry)", group="Colors")
+
+type Zone
+    float top
+    float bot
+    int   t0
+    int   born
+    float hi
+    float lo
+    float rTop = na          // refined edges for lower charts
+    float rBot = na
+    int   pts = 1
+    bool  q = false
+    float hiQ = na
+    float loQ = na
+    int   state = 0          // 0 waiting, 1 bearish setup, 2 bullish setup, 4 closed through with no setup
+    int   tBos = 0
+    float lvl = na
+    int   ent = 0
+    int   tE1 = 0
+    int   tE2 = 0
+    bool  rearm = false
+    bool  away = false
+    float pLo = na
+    float pHi = na
+    int   nHi = 0
+    int   nLo = 0
+    float cHi = na
+    float cLo = na
+    bool  left = false
+    int   leftN = 0
+    bool  strong = false
+    float refHi = na
+    float refLo = na
+    int   lastDir = 0
+    bool  pend = false
+    int   tHeld = 0
+    int   side = 0           // where the last close outside the box was: 1 above, -1 below
+    float fTop = na          // the gap left by the BOS move
+    float fBot = na
+    int   fT = 0
+    int   cross = 0          // how many times price has closed through the box since it qualified
+
+type Eng
+    array<Zone>  zs
+    array<float> o
+    array<float> h
+    array<float> l
+    array<float> c
+    array<int>   t
+    array<float> rl          // per candle: body bottom of the lower-timeframe candle that made its low
+    array<float> rh          // per candle: body top of the lower-timeframe candle that made its high
+    array<float> phP
+    array<int>   phT
+    array<float> plP
+    array<int>   plT
+    array<float> fh          // the last 12 candles, for finding the gap behind a BOS
+    array<float> fl
+    array<int>   ft
+    int   n = 0
+    float pc = na
+    int   tr = 0             // trend by structure: 1 = last close broke the latest swing high, -1 = broke the latest swing low
+
+csecs = timeframe.in_seconds(timeframe.period)
+
+// ---------------------------------------------------------------------
+// runs on the refining timeframe: inside each higher-timeframe candle, the far body edge of the small candle that made its low / its high
+// (so a refined box is that small candle's wick plus its body)
+refine(string ctx) =>
+    var float lo = na
+    var float loB = na
+    var float hi = na
+    var float hiB = na
+    if timeframe.change(ctx) or na(lo)
+        lo := low
+        loB := math.max(open, close)
+        hi := high
+        hiB := math.min(open, close)
+    else
+        if low < lo
+            lo := low
+            loB := math.max(open, close)
+        if high > hi
+            hi := high
+            hiB := math.min(open, close)
+    [loB, hiB]
+
+addPoint(Eng e, int i, int dir) =>
+    po = e.o.get(i)
+    pcl = e.c.get(i)
+    cH = e.h.get(i)
+    cL = e.l.get(i)
+    float pTop = na
+    float pBot = na
+    if dir == 1
+        pTop := cH
+        pBot := math.max(po, pcl)
+        if pBot >= pTop
+            pBot := math.min(math.max(e.o.get(i - 1), e.c.get(i - 1)), math.max(e.o.get(i + 1), e.c.get(i + 1)))
+        // a wick shorter than a third of the candle makes a box that is only a line: take the body too
+        if cH - pBot < (cH - cL) / thinN
+            pBot := cH - (cH - cL) / thinN
+    else
+        pBot := cL
+        pTop := math.min(po, pcl)
+        if pTop <= pBot
+            pTop := math.max(math.min(e.o.get(i - 1), e.c.get(i - 1)), math.min(e.o.get(i + 1), e.c.get(i + 1)))
+        if pTop - cL < (cH - cL) / thinN
+            pTop := cL + (cH - cL) / thinN
+    pt = e.t.get(i)
+    // structure before this point
+    float rHi = na
+    float rLo = na
+    if dir == -1 and e.phP.size() > 0
+        rHi := e.phP.last()
+    if dir == 1 and e.plP.size() > 0
+        rLo := e.plP.last()
+    if dir == 1
+        e.phP.push(cH)
+        e.phT.push(pt)
+        if e.phP.size() > 40
+            e.phP.shift()
+            e.phT.shift()
+    else
+        e.plP.push(cL)
+        e.plT.push(pt)
+        if e.plP.size() > 40
+            e.plP.shift()
+            e.plT.shift()
+    bool brk = false
+    int j = i + 1
+    while j < e.c.size()
+        if (dir == -1 and not na(rHi) and e.c.get(j) > rHi) or (dir == 1 and not na(rLo) and e.c.get(j) < rLo)
+            brk := true
+        j += 1
+    bool hit = false
+    int k = e.zs.size() - 1
+    while k >= 0
+        z = e.zs.get(k)
+        if (z.state == 1 or z.state == 2) and pTop >= z.bot and pBot <= z.top
+            hit := true
+        if (z.state == 0 or z.state == 4) and not hit and cH >= z.bot and cL <= z.top and leaveOn and not (z.left and z.leftN < e.n - swingN)
+            hit := true
+        if (z.state == 0 or z.state == 4) and not hit and cH >= z.bot and cL <= z.top
+            z.left := false
+            z.lastDir := dir
+            z.refHi := rHi
+            z.refLo := rLo
+            z.pend := not brk
+            if brk
+                z.strong := true
+                z.tHeld := pt
+            z.cHi := cH
+            z.cLo := cL
+            z.pts += 1
+            z.born := e.n
+            z.nHi += dir == 1 ? 1 : 0
+            z.nLo += dir == -1 ? 1 : 0
+            z.pLo := math.min(z.pLo, pBot)
+            z.pHi := math.max(z.pHi, pTop)
+            hit := true
+            if not z.q and z.pts >= needPts
+                z.q := true
+                z.hiQ := z.hi
+                z.loQ := z.lo
+        if z.state == 1 and dir == -1 and z.ent == 1 and pt > z.tE1 and cL < z.bot
+            z.rearm := true
+        if z.state == 2 and dir == 1 and z.ent == 1 and pt > z.tE1 and cH > z.top
+            z.rearm := true
+        k -= 1
+    if not hit
+        float hh = cH
+        float ll = cL
+        int m = i + 1
+        while m < e.h.size()
+            hh := math.max(hh, e.h.get(m))
+            ll := math.min(ll, e.l.get(m))
+            m += 1
+        zn = Zone.new(pTop, pBot, pt, e.n, hh, ll)
+        zn.pLo := pBot
+        zn.pHi := pTop
+        zn.nHi := dir == 1 ? 1 : 0
+        zn.nLo := dir == -1 ? 1 : 0
+        zn.cHi := cH
+        zn.cLo := cL
+        zn.lastDir := dir
+        zn.refHi := rHi
+        zn.refLo := rLo
+        zn.strong := brk
+        zn.pend := not brk
+        zn.tHeld := brk ? pt : 0
+        // refined edges: keep the tip of the wick, cut the far side down to the small candle that made the tip
+        rlv = e.rl.get(i)
+        rhv = e.rh.get(i)
+        zn.rTop := pTop
+        zn.rBot := pBot
+        if dir == 1 and not na(rhv) and rhv > pBot and rhv < pTop
+            zn.rBot := rhv
+        if dir == -1 and not na(rlv) and rlv < pTop and rlv > pBot
+            zn.rTop := rlv
+        e.zs.push(zn)
+    true
+
+lvlUp(Eng e, Zone z) =>
+    float L = z.pHi
+    if structOn
+        int k = e.phP.size() - 1
+        while k >= 0
+            if e.phT.get(k) < z.t0
+                break
+            if e.phP.get(k) > z.pHi
+                L := e.phP.get(k)
+                break
+            k -= 1
+    L
+lvlDn(Eng e, Zone z) =>
+    float L = z.pLo
+    if structOn
+        int k = e.plP.size() - 1
+        while k >= 0
+            if e.plT.get(k) < z.t0
+                break
+            if e.plP.get(k) < z.pLo
+                L := e.plP.get(k)
+                break
+            k -= 1
+    L
+
+// the nearest gap behind the newest candle: 3 candles in a row where the first and the third do not overlap
+findGap(Eng e, int dir) =>
+    float gt = na
+    float gb = na
+    int gtime = 0
+    int i = e.fh.size() - 2
+    while i >= 1
+        if dir == -1 and e.fl.get(i - 1) > e.fh.get(i + 1)
+            gt := e.fl.get(i - 1)
+            gb := e.fh.get(i + 1)
+            gtime := e.ft.get(i - 1)
+            break
+        if dir == 1 and e.fh.get(i - 1) < e.fl.get(i + 1)
+            gt := e.fl.get(i + 1)
+            gb := e.fh.get(i - 1)
+            gtime := e.ft.get(i - 1)
+            break
+        i -= 1
+    [gt, gb, gtime]
+// one finished candle of the box's timeframe goes in
+feed(Eng e, float o_, float h_, float l_, float c_, int t_, float rl_, float rh_) =>
+    w = 2 * swingN + 1
+    e.o.push(o_)
+    e.h.push(h_)
+    e.l.push(l_)
+    e.c.push(c_)
+    e.t.push(t_)
+    e.rl.push(rl_)
+    e.rh.push(rh_)
+    e.fh.push(h_)
+    e.fl.push(l_)
+    e.ft.push(t_)
+    if e.fh.size() > 12
+        e.fh.shift()
+        e.fl.shift()
+        e.ft.shift()
+    e.n += 1
+    if e.o.size() > w
+        e.o.shift()
+        e.h.shift()
+        e.l.shift()
+        e.c.shift()
+        e.t.shift()
+        e.rl.shift()
+        e.rh.shift()
+    for z in e.zs
+        z.hi := math.max(z.hi, h_)
+        z.lo := math.min(z.lo, l_)
+        if (z.state == 0 or z.state == 4) and not z.left and (c_ > z.cHi or c_ < z.cLo)
+            z.left := true
+            z.leftN := e.n
+        if z.pend or not z.strong
+            if (z.lastDir == -1 and not na(z.refHi) and c_ > z.refHi) or (z.lastDir == 1 and not na(z.refLo) and c_ < z.refLo)
+                z.strong := true
+                if z.pend
+                    z.tHeld := t_
+                    z.pend := false
+        if z.q
+            ns = c_ > z.top ? 1 : c_ < z.bot ? -1 : 0
+            if ns != 0
+                if z.side != 0 and ns != z.side
+                    z.cross += 1
+                    z.tHeld := 0            // it was closed through: it is no longer a box that held
+                    z.pend := false
+                z.side := ns
+        if z.q and not na(e.pc)
+            if z.state == 0
+                Ld = lvlDn(e, z)
+                Lu = lvlUp(e, z)
+                if c_ < Ld and e.pc >= Ld
+                    z.state := not needDev or z.hi > z.hiQ ? 1 : 4
+                    z.strong := true
+                    z.tBos := t_
+                    z.lvl := Ld
+                    z.born := e.n
+                    [g1, g2, g3] = findGap(e, -1)
+                    z.fTop := g1
+                    z.fBot := g2
+                    z.fT := g3
+                else if c_ > Lu and e.pc <= Lu
+                    z.state := not needDev or z.lo < z.loQ ? 2 : 4
+                    z.strong := true
+                    z.tBos := t_
+                    z.lvl := Lu
+                    z.born := e.n
+                    [g1, g2, g3] = findGap(e, 1)
+                    z.fTop := g1
+                    z.fBot := g2
+                    z.fT := g3
+            else if z.state == 1
+                if not na(z.fTop) and c_ > z.fTop
+                    z.fTop := na            // the gap was closed through
+                if z.rearm and z.ent < 2 and h_ >= z.bot
+                    z.ent += 1
+                    z.rearm := false
+                    if z.ent == 1
+                        z.tE1 := t_
+                    else
+                        z.tE2 := t_
+                if c_ > z.top
+                    z.state := 4
+                    z.born := e.n
+                else if h_ < z.bot and not z.away
+                    z.away := true
+                    z.rearm := true
+            else if z.state == 2
+                if not na(z.fTop) and c_ < z.fBot
+                    z.fTop := na
+                if z.rearm and z.ent < 2 and l_ <= z.top
+                    z.ent += 1
+                    z.rearm := false
+                    if z.ent == 1
+                        z.tE1 := t_
+                    else
+                        z.tE2 := t_
+                if c_ < z.bot
+                    z.state := 4
+                    z.born := e.n
+                else if l_ > z.top and not z.away
+                    z.away := true
+                    z.rearm := true
+    if e.o.size() == w
+        bool ph = true
+        bool pl = true
+        for k = 0 to w - 1
+            if k != swingN
+                if e.h.get(k) >= e.h.get(swingN)
+                    ph := false
+                if e.l.get(k) <= e.l.get(swingN)
+                    pl := false
+        if ph
+            addPoint(e, swingN, 1)
+        if pl
+            addPoint(e, swingN, -1)
+    if e.phP.size() > 0 and c_ > e.phP.last()
+        e.tr := 1
+    if e.plP.size() > 0 and c_ < e.plP.last()
+        e.tr := -1
+    e.pc := c_
+    int r = e.zs.size() - 1
+    while r >= 0
+        z = e.zs.get(r)
+        if e.n - z.born > maxAge or z.cross >= maxCross
+            e.zs.remove(r)
+        r -= 1
+    true
+
+// what this timeframe has to show right now, packed into one list of numbers:
+// 4 boxes x 7 numbers (top, bottom, refined top, refined bottom, start time, role, points): 0 setup, 1 nearest above, 2 nearest below, 3 last held
+// then 28 setup side, 29 BOS time, 30 BOS level, 31 entries, 32 entry 1 time, 33 entry 2 time, 34 the previous candle's range,
+// 35 gap top, 36 gap bottom, 37 gap start time, 38 which way the held box held,
+// 39-43 the newest single point above price (top, bottom, refined top, refined bottom, time), 46-50 the newest single point below price
+putBox(array<float> a, int s, Eng e, int i) =>
+    if i >= 0
+        z = e.zs.get(i)
+        b = s * 7
+        a.set(b, z.top)
+        a.set(b + 1, z.bot)
+        a.set(b + 2, z.rTop)
+        a.set(b + 3, z.rBot)
+        a.set(b + 4, z.t0)
+        a.set(b + 5, z.nLo > z.nHi ? 1 : z.nHi > z.nLo ? -1 : 0)
+        a.set(b + 6, z.pts)
+    true
+putAt(array<float> a, int b, Eng e, int i) =>
+    if i >= 0
+        z = e.zs.get(i)
+        a.set(b, z.top)
+        a.set(b + 1, z.bot)
+        a.set(b + 2, z.rTop)
+        a.set(b + 3, z.rBot)
+        a.set(b + 4, z.t0)
+    true
+pack(Eng e) =>
+    a = array.new<float>(53, na)
+    n = e.zs.size()
+    int setI = -1
+    int upI = -1
+    int dnI = -1
+    int heldI = -1
+    int bt = 0
+    int ht = 0
+    int rUpI = -1
+    int rDnI = -1
+    int rUt = 0
+    int rDt = 0
+    float dU = na
+    float dD = na
+    if n > 0
+        for i = 0 to n - 1
+            z = e.zs.get(i)
+            if (z.state == 1 or z.state == 2) and z.tBos > bt
+                setI := i
+                bt := z.tBos
+            // the newest single point on each side of price (not yet a qualified box)
+            if not z.q and z.state == 0
+                if z.bot > close and z.t0 > rUt
+                    rUpI := i
+                    rUt := z.t0
+                if z.top < close and z.t0 > rDt
+                    rDnI := i
+                    rDt := z.t0
+            fresh = not freshOn or (z.cross == 0 and not (z.side == 1 and close < z.bot) and not (z.side == -1 and close > z.top))
+            if z.q and (z.state == 0 or z.state == 4) and fresh
+                if z.tHeld > ht
+                    heldI := i
+                    ht := z.tHeld
+                if z.strong or not weakHide
+                    du = z.bot - close
+                    dd = close > z.top ? close - z.top : close >= z.bot ? 0.0 : na
+                    if du > 0 and (na(dU) or du < dU)
+                        upI := i
+                        dU := du
+                    if not na(dd) and (na(dD) or dd < dD)
+                        dnI := i
+                        dD := dd
+    putBox(a, 0, e, setI)
+    putBox(a, 1, e, upI)
+    putBox(a, 2, e, dnI)
+    putBox(a, 3, e, heldI)
+    putAt(a, 39, e, rUpI)
+    putAt(a, 46, e, rDnI)
+    a.set(52, e.tr)
+    if heldI >= 0
+        a.set(38, e.zs.get(heldI).lastDir)       // which way it held: -1 = a low formed on it (support), 1 = a high (resistance)
+    if setI >= 0
+        z = e.zs.get(setI)
+        // a touch on the candle that is still forming counts right away
+        live = z.rearm and z.ent < 2 and ((z.state == 1 and high >= z.bot) or (z.state == 2 and low <= z.top))
+        en = z.ent + (live ? 1 : 0)
+        a.set(28, z.state == 1 ? -1 : 1)
+        a.set(29, z.tBos)
+        a.set(30, z.lvl)
+        a.set(31, en)
+        a.set(32, z.ent >= 1 ? z.tE1 : live ? time : 0)
+        a.set(33, z.ent >= 2 ? z.tE2 : live and z.ent == 1 ? time : 0)
+        if not na(z.fTop)
+            a.set(35, z.fTop)
+            a.set(36, z.fBot)
+            a.set(37, z.fT)
+    // the bigger of the last 2 finished candles, so a short Sunday or holiday candle does not shrink the distance
+    a.set(34, math.max(high - low, nz(high[1] - low[1]), nz(high[2] - low[2])))
+    a
+
+// the whole engine for one timeframe. It runs inside request.security, on that timeframe's own candles
+eng(string ctx, string rtf) =>
+    var Eng e = Eng.new(array.new<Zone>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<float>(), array.new<float>(), array.new<int>())
+    [rl, rh] = request.security(syminfo.tickerid, rtf, refine(ctx))
+    if bar_index > 0
+        feed(e, open[1], high[1], low[1], close[1], time[1], rl[1], rh[1])
+    pack(e)
+
+// which lower timeframe refines the boxes on this chart
+rSecs = csecs <= 3600 ? 3600 : csecs <= 14400 ? 14400 : csecs <= 86400 ? 86400 : 604800
+rName = rSecs == 3600 ? "60" : rSecs == 14400 ? "240" : rSecs == 86400 ? "D" : "W"
+useW = showW and csecs <= 604800
+useD = showD and csecs <= 86400
+use4 = show4 and csecs <= 14400
+use1 = show1 and csecs <= 3600
+tfW = csecs <= 604800 ? "W" : timeframe.period
+tfD = csecs <= 86400 ? "D" : timeframe.period
+tf4 = csecs <= 14400 ? "240" : timeframe.period
+tf1 = csecs <= 3600 ? "60" : timeframe.period
+aW = request.security(syminfo.tickerid, tfW, eng(tfW, refineOn and rSecs < 604800 ? rName : tfW), lookahead=barmerge.lookahead_on)
+aD = request.security(syminfo.tickerid, tfD, eng(tfD, refineOn and rSecs < 86400 ? rName : tfD), lookahead=barmerge.lookahead_on)
+a4 = request.security(syminfo.tickerid, tf4, eng(tf4, refineOn and rSecs < 14400 ? rName : tf4), lookahead=barmerge.lookahead_on)
+a1 = request.security(syminfo.tickerid, tf1, eng(tf1, tf1), lookahead=barmerge.lookahead_on)
+
+// the price range of the last candles on this chart: roughly what is on screen
+vHi = ta.highest(high, viewN)
+vLo = ta.lowest(low, viewN)
+var offs = array.new<string>()
+var pbBox = array.new<box>()
+var pbLine = array.new<line>()
+var pbT = array.new<float>()
+var pbB = array.new<float>()
+var table offTb = table.new(position.bottom_right, 1, 2)
+trOf(array<float> a) => na(a) ? 0 : a.size() >= 53 ? int(nz(a.get(52))) : 0
+trTxt(int v) => v == 1 ? "↑" : v == -1 ? "↓" : "?"
+// ---------------------------------------------------------------------
+// drawing: everything is redrawn on the last candle
+var bxs = array.new<box>()
+var lns = array.new<line>()
+var lbs = array.new<label>()
+var shT = array.new<float>()
+var shB = array.new<float>()
+txt(int t, float p, string s, bool above, color c, bool bold) =>
+    lbs.push(label.new(t, p, s, xloc=xloc.bar_time, style=above ? label.style_label_down : label.style_label_up, color=color.new(color.white, 100), textcolor=c, size=bold ? size.tiny : size.small, text_formatting=bold ? text.format_bold : text.format_none))
+// the chart candle that first touched the box inside the timeframe candle that started at tE
+firstTouch(int tE, float edge, bool bear) =>
+    int tx = tE
+    int k = 0
+    while k <= math.min(bar_index, 900)
+        if time[k] < tE
+            break
+        if (bear and high[k] >= edge) or (not bear and low[k] <= edge)
+            tx := time[k]
+        k += 1
+    tx
+drawTf(array<float> a, string tag, string bStyle, int bw, float maxDist, int tfMs, bool recent, int maxN) =>
+    if not na(a) and a.size() >= 35
+        tR = time + extBars * csecs * 1000
+        used = array.new<int>()
+        bool drewUp = false
+        bool drewDn = false
+        int drawn = 0
+        for pass = 0 to 3
+            // strongest box first
+            int s = -1
+            float bp = -1
+            for q = 0 to 3
+                // with a limit: the most recent area first. Without: the box with the most points first
+                key = maxN > 0 ? a.get(q * 7 + 4) : a.get(q * 7 + 6)
+                if not used.includes(q) and not na(a.get(q * 7)) and key > bp
+                    s := q
+                    bp := key
+            if s >= 0
+                used.push(s)
+                b = s * 7
+                fTop = a.get(b)
+                fBot = a.get(b + 1)
+                top = refineOn and not na(a.get(b + 2)) ? a.get(b + 2) : fTop
+                bot = refineOn and not na(a.get(b + 3)) ? a.get(b + 3) : fBot
+                t0 = int(a.get(b + 4))
+                role = int(a.get(b + 5))
+                isSet = s == 0
+                wasHeld = s == 3 or (heldOn and a.get(21) == fTop and a.get(25) == a.get(b + 4))
+                hDir = a.size() >= 39 ? nz(a.get(38)) : 0
+                // "held" only stands while this chart's last close is still on the side it held from
+                stillHeld = hDir == -1 ? close >= fBot : hDir == 1 ? close <= fTop : true
+                isHeld = wasHeld and stillHeld
+                gap = close > top ? close - top : close < bot ? bot - close : 0.0
+                near = na(maxDist) or gap <= maxDist or (bot <= vHi and top >= vLo)
+                show = near and (not isSet or entOn) and (not isHeld or heldOn) and not (s == 3 and not stillHeld) and (maxN == 0 or drawn < maxN)
+                bool clash = false
+                if shT.size() > 0
+                    for k = 0 to shT.size() - 1
+                        if top >= shB.get(k) and bot <= shT.get(k)
+                            clash := true
+                // the same box can sit in 2 slots (for example nearest below and last held): that is a clash with itself, so it is drawn once
+                if show
+                    if bot > close
+                        drewUp := true
+                    if top < close
+                        drewDn := true
+                    pos = close > top ? 1 : close < bot ? -1 : 0
+                    flipped = pos != 0 and pos != role
+                    col = pos == 1 ? bullCol : pos == -1 ? bearCol : neutCol
+                    asLine = wLine and tag == "W" and csecs < 86400
+                    if not (clash and noLap)
+                        drawn += 1
+                    if not (clash and noLap) and asLine
+                        shT.push(top)
+                        shB.push(bot)
+                        edgeW = close > top ? top : close < bot ? bot : (close - bot < top - close ? bot : top)
+                        lns.push(line.new(t0, edgeW, tR, edgeW, xloc=xloc.bar_time, color=color.new(col, 20), width=2))
+                        if tagOn
+                            lbs.push(label.new(tR, edgeW, tag + (flipped ? (pos == 1 ? "  +" : "  -") : "") + (isHeld ? "  held" : ""), xloc=xloc.bar_time, style=label.style_label_left, color=color.new(color.white, 100), textcolor=col, size=size.tiny, text_formatting=flipped ? text.format_bold : text.format_none))
+                    if not (clash and noLap) and not asLine
+                        shT.push(top)
+                        shB.push(bot)
+                        if bot > close
+                            drewUp := true
+                        if top < close
+                            drewDn := true
+                        pb = box.new(t0, top, tR, bot, xloc=xloc.bar_time, border_color=color.new(col, 40), border_width=bw, border_style=bStyle, bgcolor=color.new(col, isSet ? 84 : 94), text=tagOn ? tag + (flipped ? (pos == 1 ? "  +" : "  -") : "") + (isHeld ? "  held" : "") : "", text_color=color.new(col, 0), text_size=size.tiny, text_formatting=flipped ? text.format_bold : text.format_none, text_halign=text.align_right, text_valign=text.align_center)
+                        bxs.push(pb)
+                        pbBox.push(pb)
+                        pbT.push(top)
+                        pbB.push(bot)
+                        line pm = na
+                        if midOn
+                            pm := line.new(t0, (top + bot) / 2, tR, (top + bot) / 2, xloc=xloc.bar_time, color=color.new(col, 55), width=1)
+                        lns.push(pm)
+                        pbLine.push(pm)
+                    if isSet
+                        bear = a.get(28) < 0
+                        c = bear ? dnCol : upCol
+                        lvl = a.get(30)
+                        tB = int(a.get(29)) + tfMs
+                        if bosLine
+                            lns.push(line.new(t0, lvl, tB, lvl, xloc=xloc.bar_time, color=color.new(c, 20), width=1, style=line.style_dotted))
+                        txt(tB, lvl, "BOS", not bear, c, true)
+                        en = int(nz(a.get(31)))
+                        edge = bear ? fBot : fTop
+                        if en >= 1 and entTxt
+                            txt(firstTouch(int(a.get(32)), edge, bear), bear ? top : bot, tag + " entry", bear, c, false)
+                        if en >= 2 and ent2On and entTxt
+                            txt(firstTouch(int(a.get(33)), edge, bear), bear ? top : bot, tag + " entry 2", bear, c, false)
+                        if fvgOn and a.size() >= 38
+                            if not na(a.get(35))
+                                bxs.push(box.new(int(a.get(37)), a.get(35), tR, a.get(36), xloc=xloc.bar_time, border_color=color.new(fvgCol, 55), border_width=1, bgcolor=color.new(fvgCol, 85), text=tagOn ? tag + " FVG" : "", text_color=color.new(fvgCol, 0), text_size=size.tiny, text_halign=text.align_right, text_valign=text.align_center))
+        // no box of this timeframe near on a side: show its newest single point there, lighter
+        if recent and a.size() >= 53
+            for r = 0 to 1
+                rb = 39 + r * 7
+                if not na(a.get(rb)) and not (r == 0 and drewUp) and not (r == 1 and drewDn)
+                    pTop = refineOn and not na(a.get(rb + 2)) ? a.get(rb + 2) : a.get(rb)
+                    pBot = refineOn and not na(a.get(rb + 3)) ? a.get(rb + 3) : a.get(rb + 1)
+                    pGap = close > pTop ? close - pTop : close < pBot ? pBot - close : 0.0
+                    bool pClash = false
+                    if shT.size() > 0
+                        for k = 0 to shT.size() - 1
+                            if pTop >= shB.get(k) and pBot <= shT.get(k)
+                                pClash := true
+                    pNear = na(maxDist) or pGap <= maxDist or (pBot <= vHi and pTop >= vLo)
+                    if pNear
+                        if r == 0
+                            drewUp := true
+                        else
+                            drewDn := true
+                    if pNear and not (pClash and noLap) and (maxN == 0 or drawn < maxN)
+                        drawn += 1
+                        pCol = r == 0 ? bearCol : bullCol
+                        shT.push(pTop)
+                        shB.push(pBot)
+                        pq = box.new(int(a.get(rb + 4)), pTop, tR, pBot, xloc=xloc.bar_time, border_color=color.new(pCol, 65), border_width=1, border_style=bStyle, bgcolor=color.new(pCol, 96), text=tagOn ? tag + " ." : "", text_color=color.new(pCol, 20), text_size=size.tiny, text_halign=text.align_right, text_valign=text.align_center)
+                        bxs.push(pq)
+                        pbBox.push(pq)
+                        pbT.push(pTop)
+                        pbB.push(pBot)
+                        pbLine.push(line(na))
+        // nothing of this timeframe drawn on a side: name its next zone there and the price, without drawing it
+        if offOn
+            float upP = a.get(8)
+            float dnP = a.get(14)
+            if recent and a.size() >= 53
+                if not na(a.get(40)) and (na(upP) or a.get(40) < upP)
+                    upP := a.get(40)
+                if not na(a.get(46)) and (na(dnP) or a.get(46) > dnP)
+                    dnP := a.get(46)
+            if not drewUp and not na(upP)
+                if upP > close
+                    offs.push(tag + " " + str.tostring(upP, format.mintick) + " ↑")
+            if not drewDn and not na(dnP)
+                if dnP < close
+                    offs.push(tag + " " + str.tostring(dnP, format.mintick) + " ↓")
+    true
+
+if barstate.islast
+    for b in bxs
+        box.delete(b)
+    for l in lns
+        line.delete(l)
+    for l in lbs
+        label.delete(l)
+    bxs.clear()
+    lns.clear()
+    lbs.clear()
+    shT.clear()
+    shB.clear()
+    offs.clear()
+    pbBox.clear()
+    pbLine.clear()
+    pbT.clear()
+    pbB.clear()
+    if useW
+        drawTf(aW, "W", line.style_solid, 2, dNear ? (csecs < 86400 and not na(aD) ? nz(aD.get(34)) : nz(aW.get(34))) * dGap : na, 604800000, false, 0)
+    if useD
+        drawTf(aD, "D", line.style_dashed, 1, dNear ? nz(aD.get(34)) * dGap : na, 86400000, recentOn, 0)
+    if use4
+        drawTf(a4, "4H", line.style_solid, 1, dNear and not na(aD) ? nz(aD.get(34)) * dGap : na, 14400000, recentOn, capN)
+    if use1
+        drawTf(a1, "1H", line.style_dotted, 1, dNear and not na(aD) ? nz(aD.get(34)) * dGap : na, 3600000, recentOn, capN)
+    tD = trOf(aD)
+    t4 = csecs <= 14400 ? trOf(a4) : 0
+    same = tD != 0 and tD == t4
+    trS = csecs <= 14400 ? "D " + trTxt(tD) + "   4H " + trTxt(t4) + "   " + (same ? "same trend" : "not the same") : "D " + trTxt(tD)
+    trC = csecs <= 14400 ? (same ? (tD == 1 ? bullCol : bearCol) : neutCol) : (tD == 1 ? bullCol : tD == -1 ? bearCol : neutCol)
+    table.cell(offTb, 0, 1, trendOn ? trS : "", text_color=trC, text_size=size.small, text_halign=text.align_right)
+    table.cell(offTb, 0, 0, offOn and offs.size() > 0 ? "Out of view:   " + array.join(offs, "    ") : "", text_color=color.new(#787b86, 0), text_size=size.tiny)
+
+// alerts: a new entry on a timeframe = its latest entry time changed
+lastE(array<float> a) => na(a) ? 0.0 : math.max(nz(a.get(32)), nz(a.get(33)))
+sideE(array<float> a) => na(a) ? 0.0 : nz(a.get(28))
+eW = lastE(aW)
+eD = lastE(aD)
+e4 = lastE(a4)
+e1 = lastE(a1)
+alertcondition(useW and eW > 0 and eW != eW[1] and sideE(aW) < 0, "Weekly bearish entry", "Price came back to a Weekly box after a close under it")
+alertcondition(useW and eW > 0 and eW != eW[1] and sideE(aW) > 0, "Weekly bullish entry", "Price came back to a Weekly box after a close over it")
+alertcondition(useD and eD > 0 and eD != eD[1] and sideE(aD) < 0, "Daily bearish entry", "Price came back to a Daily box after a close under it")
+alertcondition(useD and eD > 0 and eD != eD[1] and sideE(aD) > 0, "Daily bullish entry", "Price came back to a Daily box after a close over it")
+alertcondition(use4 and e4 > 0 and e4 != e4[1] and sideE(a4) < 0, "4H bearish entry", "Price came back to a 4H box after a close under it")
+alertcondition(use4 and e4 > 0 and e4 != e4[1] and sideE(a4) > 0, "4H bullish entry", "Price came back to a 4H box after a close over it")
+alertcondition(use1 and e1 > 0 and e1 != e1[1] and sideE(a1) < 0, "1H bearish entry", "Price came back to a 1H box after a close under it")
+alertcondition(use1 and e1 > 0 and e1 != e1[1] and sideE(a1) > 0, "1H bullish entry", "Price came back to a 1H box after a close over it")
+
+// ---------------------------------------------------------------------
+// SWEEP on this chart's own candles: earlier swing lows taken, then a V back above them (mirror for highs)
+var swLoP = array.new<float>()
+var swLoT = array.new<int>()
+var swLoB = array.new<int>()
+var swHiB = array.new<int>()
+var swHiP = array.new<float>()
+var swHiT = array.new<int>()
+var swLines = array.new<line>()
+var swLabels = array.new<label>()
+var swBoxes = array.new<box>()
+var swLv = array.new<float>()
+var swDr = array.new<int>()
+var swPx = array.new<float>()        // the price each sweep line sits on
+var swBr = array.new<int>()          // the candle each sweep printed on
+swK = timeframe.isdaily ? swND : swN
+pvL = ta.pivotlow(low, swK, swK)
+pvH = ta.pivothigh(high, swK, swK)
+swAvg = ta.sma(high - low, 10)[swBars]       // average range of the 10 candles before the sweep candles
+if not na(pvL)
+    swLoP.push(pvL)
+    swLoT.push(time[swK])
+    swLoB.push(bar_index - swK)
+    if swLoP.size() > 40
+        swLoP.shift()
+        swLoT.shift()
+        swLoB.shift()
+if not na(pvH)
+    swHiP.push(pvH)
+    swHiT.push(time[swK])
+    swHiB.push(bar_index - swK)
+    if swHiP.size() > 40
+        swHiP.shift()
+        swHiT.shift()
+        swHiB.shift()
+// does the price range lo..hi touch any box this timeframe is tracking
+// a sweep counts at a box only when price came INTO the box from outside: from above for a bullish sweep, from below for a bearish one,
+// and did not close out the far side. Chop inside a box does not count
+swLoN = ta.lowest(low, swBars)
+swHiN = ta.highest(high, swBars)
+swC0 = close[swBars]                                 // the close before the sweep candles
+swDip = ta.lowest(close, swBars - 1)[1] < swC0       // the closes went down, then...
+swPop = ta.highest(close, swBars - 1)[1] > swC0
+atBox(array<float> a, int dir) =>
+    bool r = false
+    if not na(a)
+        if a.size() >= 28
+            for q = 0 to 4
+                // 0 to 3 are the boxes, 4 is the gap behind the live BOS
+                bt = q < 4 ? a.get(q * 7) : fvgOn and a.size() >= 38 ? a.get(35) : na
+                bb = q < 4 ? a.get(q * 7 + 1) : fvgOn and a.size() >= 38 ? a.get(36) : na
+                if not na(bt)
+                    if dir == 1 and swC0 > bt and swLoN <= bt and close >= bb
+                        r := true
+                    if dir == -1 and swC0 < bb and swHiN >= bb and close <= bt
+                        r := true
+    r
+// box sweep: price pushed into a box and closed back out the side it came from. Returns that edge of the box
+boxEdge(array<float> a, int dir) =>
+    float r = na
+    if not na(a)
+        if a.size() >= 28
+            for q = 0 to 4
+                bt = q < 4 ? a.get(q * 7) : fvgOn and a.size() >= 38 ? a.get(35) : na
+                bb = q < 4 ? a.get(q * 7 + 1) : fvgOn and a.size() >= 38 ? a.get(36) : na
+                if not na(bt)
+                    if dir == 1 and swC0 > bt and swLoN <= bt and close > bt
+                        r := bt
+                    if dir == -1 and swC0 < bb and swHiN >= bb and close < bb
+                        r := bb
+    r
+boxUp = not swAtBox or (useW and atBox(aW, 1)) or (useD and atBox(aD, 1)) or (use4 and atBox(a4, 1)) or (use1 and atBox(a1, 1))
+boxDn = not swAtBox or (useW and atBox(aW, -1)) or (useD and atBox(aD, -1)) or (use4 and atBox(a4, -1)) or (use1 and atBox(a1, -1))
+edgeUp = useW and not na(boxEdge(aW, 1)) ? boxEdge(aW, 1) : useD and not na(boxEdge(aD, 1)) ? boxEdge(aD, 1) : use4 and not na(boxEdge(a4, 1)) ? boxEdge(a4, 1) : use1 ? boxEdge(a1, 1) : na
+edgeDn = useW and not na(boxEdge(aW, -1)) ? boxEdge(aW, -1) : useD and not na(boxEdge(aD, -1)) ? boxEdge(aD, -1) : use4 and not na(boxEdge(a4, -1)) ? boxEdge(a4, -1) : use1 ? boxEdge(a1, -1) : na
+vUp = close > close[1] and swDip and (swC0 <= swLoN or close - swLoN >= swRec * (swC0 - swLoN)) and (swSize == 0 or na(swAvg) or close - swLoN >= swSize * swAvg)
+vDn = close < close[1] and swPop and (swC0 >= swHiN or swHiN - close >= swRec * (swHiN - swC0)) and (swSize == 0 or na(swAvg) or swHiN - close >= swSize * swAvg)
+bool swUp = false
+bool swDn = false
+bool swIsBox = false
+float swLvl = na
+float swExt = na
+int swT0 = na
+var int swLastBar = -100
+if swOn and swKill and barstate.isconfirmed and swLv.size() > 0
+    // a sweep that price has closed back through is not a sweep any more
+    int q = swLv.size() - 1
+    while q >= 0
+        if (swDr.get(q) == 1 and close < swLv.get(q)) or (swDr.get(q) == -1 and close > swLv.get(q))
+            line.delete(swLines.remove(q))
+            label.delete(swLabels.remove(q))
+            box.delete(swBoxes.remove(q))
+            swLv.remove(q)
+            swDr.remove(q)
+            swPx.remove(q)
+            swBr.remove(q)
+        q -= 1
+if swOn and barstate.isconfirmed
+    tW0 = time[swBars - 1]                           // the first of the sweep candles
+    // lows taken inside the last few candles
+    float lvl = na
+    int t0 = na
+    int b0 = na
+    if swLoP.size() > 0
+        for k = 0 to swLoP.size() - 1
+            p = swLoP.get(k)
+            if swLoN < p and swLoT.get(k) < tW0
+                lvl := na(lvl) ? p : math.min(lvl, p)
+                t0 := na(t0) ? swLoT.get(k) : math.min(t0, swLoT.get(k))
+                b0 := na(b0) ? swLoB.get(k) : math.min(b0, swLoB.get(k))
+    if not na(lvl) and close > lvl and vUp and boxUp and bar_index - b0 >= swMinAge
+        swUp := true
+        swLvl := lvl
+        swExt := lvl
+        swT0 := t0
+    float lvh = na
+    int t0h = na
+    int b0h = na
+    if swHiP.size() > 0
+        for k = 0 to swHiP.size() - 1
+            p = swHiP.get(k)
+            if swHiN > p and swHiT.get(k) < tW0
+                lvh := na(lvh) ? p : math.max(lvh, p)
+                t0h := na(t0h) ? swHiT.get(k) : math.min(t0h, swHiT.get(k))
+                b0h := na(b0h) ? swHiB.get(k) : math.min(b0h, swHiB.get(k))
+    if not swUp and not na(lvh) and close < lvh and vDn and boxDn and bar_index - b0h >= swMinAge
+        swDn := true
+        swLvl := lvh
+        swExt := lvh
+        swT0 := t0h
+    // box sweep: no earlier swing needed
+    if swBoxOn and not swUp and not swDn and bar_index - swLastBar > swBars
+        if not na(edgeUp) and vUp
+            swUp := true
+            swIsBox := true
+            swLvl := edgeUp
+            swExt := swLoN
+            swT0 := tW0
+        else if not na(edgeDn) and vDn
+            swDn := true
+            swIsBox := true
+            swLvl := edgeDn
+            swExt := swHiN
+            swT0 := tW0
+    // a low or high that was taken has had its candles: drop it (right away when it gave a sweep)
+    int r = swLoP.size() - 1
+    while r >= 0
+        if swLoT.get(r) < tW0 and (low[swBars - 1] < swLoP.get(r) or (swUp and not swIsBox and swLoN < swLoP.get(r)))
+            swLoP.remove(r)
+            swLoT.remove(r)
+            swLoB.remove(r)
+        r -= 1
+    r := swHiP.size() - 1
+    while r >= 0
+        if swHiT.get(r) < tW0 and (high[swBars - 1] > swHiP.get(r) or (swDn and not swIsBox and swHiN > swHiP.get(r)))
+            swHiP.remove(r)
+            swHiT.remove(r)
+            swHiB.remove(r)
+        r -= 1
+    if swUp or swDn
+        swLastBar := bar_index
+        // a newer sweep on the same line replaces the older one, so the words never stack
+        int d = swPx.size() - 1
+        while d >= 0
+            // same line, or the same direction within the last 8 candles: the newer mark replaces the older one
+            if swPx.get(d) == swLvl or (swDr.get(d) == (swUp ? 1 : -1) and bar_index - swBr.get(d) <= 8)
+                line.delete(swLines.remove(d))
+                label.delete(swLabels.remove(d))
+                box.delete(swBoxes.remove(d))
+                swLv.remove(d)
+                swDr.remove(d)
+                swPx.remove(d)
+                swBr.remove(d)
+            d -= 1
+        swLines.push(line.new(swT0, swLvl, time, swLvl, xloc=xloc.bar_time, color=swLnCol, width=swLnW, style=line.style_solid))
+        swLabels.push(not swTxtOn ? na : label.new(time, swLvl, swIsBox ? "Box sweep" : "Sweep", xloc=xloc.bar_time, style=label.style_label_left, color=color.new(color.white, 100), textcolor=swLnCol, size=size.small))
+        hc = swUp ? swBarUp : swBarDn
+        // shade only the part that went past the line: from the swept level (or box edge) out to the extreme of the push
+        swBoxes.push(swHiOn ? box.new(tW0, swUp ? swLvl : swHiN, time, swUp ? swLoN : swLvl, xloc=xloc.bar_time, border_color=color.new(hc, 20), border_width=1, bgcolor=color.new(hc, 78)) : na)
+        // the level that kills it: the swept level for a swing sweep, the far end of the push for a box sweep
+        swLv.push(swExt)
+        swDr.push(swUp ? 1 : -1)
+        swPx.push(swLvl)
+        swBr.push(bar_index)
+        if swLines.size() > swMax
+            line.delete(swLines.shift())
+            label.delete(swLabels.shift())
+            box.delete(swBoxes.shift())
+            swLv.shift()
+            swDr.shift()
+            swPx.shift()
+            swBr.shift()
+barcolor(swBarOn and swUp ? swBarUp : swBarOn and swDn ? swBarDn : na, title="Sweep candle 2")
+barcolor(swBarOn and swUp ? swBarUp : swBarOn and swDn ? swBarDn : na, offset=-1, title="Sweep candle 1")
+alertcondition(swUp, "Bullish sweep", "Earlier lows were taken and price closed back above them (V)")
+alertcondition(swDn, "Bearish sweep", "Earlier highs were taken and price closed back below them (inverted V)")
+
+// ---------------------------------------------------------------------
+// 1-2-3 REVERSAL, built on one fixed timeframe so every chart shows the same one
+// is this price inside a tracked box or the gap behind a live BOS
+inBox(array<float> a, float p) =>
+    bool r = false
+    if not na(a)
+        if a.size() >= 38
+            for q = 0 to 4
+                bt = q < 4 ? a.get(q * 7) : a.get(35)
+                bb = q < 4 ? a.get(q * 7 + 1) : a.get(36)
+                // inside the box, or pushed through it by no more than the box's own height
+                if not na(bt) and p >= bb - (bt - bb) and p <= bt + (bt - bb)
+                    r := true
+    r
+// runs on the pattern timeframe. Returns: 0 side (-1 bearish, 1 bullish, 0 none), 1-2 time and price of swing 1, 3-4 swing 2, 5-6 swing 3,
+// 7 broken (1 = yes), 8 time of the break, 9 close of the break candle
+pat123(int n, int life) =>
+    var ty = array.new<int>()
+    var pp = array.new<float>()
+    var tt = array.new<int>()
+    var st = array.new<float>(16, 0.0)
+    var int born = 0
+    ph = ta.pivothigh(high, n, n)
+    pl = ta.pivotlow(low, n, n)
+    bool nw = false
+    for side = 0 to 1
+        float p = side == 0 ? ph : pl
+        int t = side == 0 ? 1 : -1
+        if not na(p)
+            nw := true
+            m = ty.size()
+            if m > 0 and ty.get(m - 1) == t
+                // 2 highs (or 2 lows) in a row: keep the more extreme one
+                if (t == 1 and p > pp.get(m - 1)) or (t == -1 and p < pp.get(m - 1))
+                    pp.set(m - 1, p)
+                    tt.set(m - 1, time[n])
+            else
+                ty.push(t)
+                pp.push(p)
+                tt.push(time[n])
+                if ty.size() > 8
+                    ty.shift()
+                    pp.shift()
+                    tt.shift()
+    if nw and ty.size() >= 3
+        k = ty.size() - 3
+        t0 = ty.get(k)
+        q1 = pp.get(k)
+        q2 = pp.get(k + 1)
+        q3 = pp.get(k + 2)
+        // swing 1 has to be the turn itself: a higher high than the swing high before it (bearish) or a lower low than the swing low before it (bullish).
+        // Without this, every higher low in a rally starts a new "1" and wipes the real one
+        q0 = k >= 2 ? pp.get(k - 2) : na
+        turn = not na(q0) and (t0 == 1 ? q1 > q0 : q1 < q0)
+        if turn and ty.get(k + 1) == -t0 and ty.get(k + 2) == t0 and (t0 == 1 ? q3 < q1 : q3 > q1)
+            st.set(0, -t0)
+            st.set(1, tt.get(k))
+            st.set(2, q1)
+            st.set(3, tt.get(k + 1))
+            st.set(4, q2)
+            st.set(5, tt.get(k + 2))
+            st.set(6, q3)
+            st.set(7, 0)
+            st.set(8, 0)
+            st.set(9, 0)
+            st.set(10, 0)
+            st.set(11, 0)
+            st.set(12, 0)
+            st.set(13, 0)
+            st.set(14, 0)
+            st.set(15, 0)
+            born := bar_index
+    d = st.get(0)
+    if d != 0 and st.get(7) == 1 and ((d == -1 and close > st.get(2)) or (d == 1 and close < st.get(2)))
+        st.set(0, 0)                        // it broke, then price closed back past swing 1: the pattern failed
+    else if d != 0 and st.get(7) == 0 and bar_index > born
+        if (d == -1 and close > st.get(2)) or (d == 1 and close < st.get(2)) or bar_index - born > life
+            st.set(0, 0)                    // closed past swing 1, or took too long
+        else if (d == -1 and close < st.get(4)) or (d == 1 and close > st.get(4))
+            st.set(7, 1)
+            st.set(8, time)
+            st.set(9, close)
+    // on the Break candle: find the last opposite candle before the move (bullish Break = last bearish candle, bearish Break = last bullish candle).
+    // 10 body top, 11 body bottom, 12 its time, 13 its high, 14 its low
+    // 15 = which way the zone faces: 1 = Demand (an up move left it), -1 = Supply (a down move left it)
+    if st.get(0) != 0 and st.get(7) == 1 and st.get(8) == time and st.get(15) != st.get(0)
+        dd = st.get(0)
+        int j = 1
+        while j <= 150
+            if na(time[j]) or time[j] < st.get(3)
+                break
+            if (dd == 1 and close[j] < open[j]) or (dd == -1 and close[j] > open[j])
+                st.set(10, math.max(open[j], close[j]))
+                st.set(11, math.min(open[j], close[j]))
+                st.set(12, time[j])
+                st.set(13, high[j])
+                st.set(14, low[j])
+                st.set(15, dd)
+                break
+            j += 1
+    // swing 3 broken the other way (a bullish 1-2-3 closes under its swing 3, or a bearish one closes over it):
+    // the setup has turned. The zone becomes the last candle against that new move: down move = last bullish candle = Supply
+    if d != 0 and st.get(15) != -d and ((d == 1 and close < st.get(6)) or (d == -1 and close > st.get(6)))
+        int j3 = 1
+        while j3 <= 150
+            if na(time[j3]) or time[j3] < st.get(3)
+                break
+            if (d == 1 and close[j3] > open[j3]) or (d == -1 and close[j3] < open[j3])
+                st.set(10, math.max(open[j3], close[j3]))
+                st.set(11, math.min(open[j3], close[j3]))
+                st.set(12, time[j3])
+                st.set(13, high[j3])
+                st.set(14, low[j3])
+                st.set(15, -d)
+                break
+            j3 += 1
+    array.copy(st)
+pA = request.security(syminfo.tickerid, hsTf, pat123(hsN, hsLife), lookahead=barmerge.lookahead_off)
+var hsLines = array.new<line>()
+var hsLabels = array.new<label>()
+var float hsId = 0.0
+var hsPrev = array.new<float>(10, 0.0)      // the 1-2-3 before the current one
+var hsKeep = array.new<float>(10, 0.0)      // the last 1-2-3 that passed the box check. It stays until it fails or a newer good one replaces it
+pDir = na(pA) ? 0.0 : pA.get(0)
+pT1 = na(pA) ? 0.0 : pA.get(1)
+isNew = pDir != 0 and pT1 != hsId
+isSame = not isNew and pDir != 0 and pT1 == hsKeep.get(1) and hsKeep.get(0) != 0
+isDead = not isNew and not isSame and pDir == 0 and pT1 == hsKeep.get(1)
+isOwn = not isNew and not isSame and not isDead and hsKeep.get(0) != 0 and barstate.isconfirmed
+if isNew
+    // a new swing 1: the box check is made once, against the boxes tracked at this moment
+    hsId := pT1
+    okNow = not hsAtBox or (useW and inBox(aW, pA.get(2))) or (useD and inBox(aD, pA.get(2))) or (use4 and inBox(a4, pA.get(2))) or (use1 and inBox(a1, pA.get(2)))
+    if hsKeep.get(0) != 0 and (okNow or hsKeep.get(7) == 1)
+        hsPrev := array.copy(hsKeep)        // the pattern being replaced becomes "the last one"
+    if not okNow and hsKeep.get(7) == 1
+        hsKeep.set(0, 0)
+    if okNow
+        hsKeep := array.copy(pA)
+if isSame
+    hsKeep := array.copy(pA)                // still the same pattern: take its latest state (broken or not)
+if isDead
+    hsKeep.set(0, 0)                        // it failed before breaking
+if isOwn
+    // the pattern timeframe has moved on to newer swings: keep following the good one with this chart's closes
+    kd = hsKeep.get(0)
+    if (kd == -1 and close > hsKeep.get(2)) or (kd == 1 and close < hsKeep.get(2))
+        hsKeep.set(0, 0)
+    else if hsKeep.get(7) == 0 and ((kd == -1 and close < hsKeep.get(4)) or (kd == 1 and close > hsKeep.get(4)))
+        hsKeep.set(7, 1)
+        hsKeep.set(8, time)
+        hsKeep.set(9, close)
+// the older pattern is dropped too once price closes back past its swing 1
+if hsPrev.get(0) != 0 and barstate.isconfirmed and ((hsPrev.get(0) == -1 and close > hsPrev.get(2)) or (hsPrev.get(0) == 1 and close < hsPrev.get(2)))
+    hsPrev.set(0, 0)
+kDir = hsKeep.get(0)
+kBrk = hsKeep.get(7)
+// the 4H and the Daily 1-2-3: the current one of each, followed the same way
+pA4 = request.security(syminfo.tickerid, "240", pat123(hsN, hsLife), lookahead=barmerge.lookahead_off)
+pAD = request.security(syminfo.tickerid, "D", pat123(hsN, hsLife), lookahead=barmerge.lookahead_off)
+var hsK4 = array.new<float>(16, 0.0)
+var hsKD = array.new<float>(16, 0.0)
+var obT = array.new<float>()
+var obB = array.new<float>()
+var hsP4 = array.new<float>(16, 0.0)
+var hsPD = array.new<float>(16, 0.0)
+var obBoxes = array.new<box>()
+var obLines = array.new<line>()
+obDraw(array<float> k, string tg) =>
+    if k.size() >= 16
+        if k.get(12) != 0 and k.get(15) != 0
+            oTop = obWick ? k.get(13) : k.get(10)
+            oBot = obWick ? k.get(14) : k.get(11)
+            bool gone = k.get(15) > 0 ? close < oBot : close > oTop
+            // same display rule as the boxes: inside the recent chart range, or price is approaching it
+            oGap = close > oTop ? close - oTop : close < oBot ? oBot - close : 0.0
+            bool oNear = not dNear or (oBot <= vHi and oTop >= vLo) or (not na(aD) and oGap <= nz(aD.get(34)) * dGap)
+            // one zone per area: a Daily zone wins over a 4H zone
+            bool oClash = false
+            if obT.size() > 0
+                for ii = 0 to obT.size() - 1
+                    if oTop >= obB.get(ii) and oBot <= obT.get(ii)
+                        oClash := true
+            if not gone and oTop > oBot and oNear and not oClash
+                obT.push(oTop)
+                obB.push(oBot)
+                // the Demand / Supply zone wins over a points box in the same area: that box is taken off
+                if pbT.size() > 0
+                    for ii = 0 to pbT.size() - 1
+                        if oTop >= pbB.get(ii) and oBot <= pbT.get(ii)
+                            box.delete(pbBox.get(ii))
+                            line.delete(pbLine.get(ii))
+                oR = time + extBars * csecs * 1000
+                obBoxes.push(box.new(int(k.get(12)), oTop, oR, oBot, xloc=xloc.bar_time, border_color=color.new(obCol, 30), border_width=1, bgcolor=color.new(obCol, 80), text=(k.get(15) > 0 ? "Demand " : "Supply ") + tg, text_color=color.new(obCol, 0), text_size=size.tiny, text_halign=text.align_right, text_valign=text.align_center))
+                obLines.push(line.new(int(k.get(12)), (oTop + oBot) / 2, oR, (oTop + oBot) / 2, xloc=xloc.bar_time, color=color.new(obCol, 40), width=1))
+    true
+hsFollow(array<float> k, array<float> q, array<float> pv) =>
+    bool has = not na(q)
+    float qDir = has ? q.get(0) : 0.0
+    float qT1 = has ? q.get(1) : 0.0
+    bool live = qDir != 0
+    bool dead = has and qDir == 0 and k.get(0) != 0 and qT1 == k.get(1)
+    bool own = not live and not dead and k.get(0) != 0 and barstate.isconfirmed
+    // a new pattern replaces the current one: the old one's Demand / Supply box becomes the previous one
+    bool swap = live and k.get(0) != 0 and qT1 != k.get(1) and k.get(12) != 0 and k.get(15) != 0
+    if swap
+        for i = 0 to 15
+            pv.set(i, k.get(i))
+    // the pattern failed (closed past swing 1) after its swing 3 broke: its Supply / Demand zone stays as the previous one
+    bool keepZ = dead and q.size() >= 16
+    if keepZ
+        if q.get(12) != 0 and q.get(15) == -k.get(0)
+            for i = 0 to 15
+                pv.set(i, q.get(i))
+    // the previous box is dropped for good once a candle closes through its far side
+    bool pvGone = pv.get(12) != 0 and barstate.isconfirmed and (pv.get(15) > 0 ? close < (obWick ? pv.get(14) : pv.get(11)) : close > (obWick ? pv.get(13) : pv.get(10)))
+    if pvGone
+        pv.set(12, 0)
+    if live
+        for i = 0 to math.min(k.size(), q.size()) - 1
+            k.set(i, q.get(i))
+    if dead
+        k.set(0, 0)
+    if own
+        kd = k.get(0)
+        bool past1 = (kd == -1 and close > k.get(2)) or (kd == 1 and close < k.get(2))
+        bool brkNow = not past1 and k.get(7) == 0 and ((kd == -1 and close < k.get(4)) or (kd == 1 and close > k.get(4)))
+        if past1
+            k.set(0, 0)
+        if brkNow
+            k.set(7, 1)
+            k.set(8, time)
+            k.set(9, close)
+    true
+hsFollow(hsK4, pA4, hsP4)
+hsFollow(hsKD, pAD, hsPD)
+hsTxt(int t, float p, string s, bool above, color c) =>
+    hsLabels.push(label.new(t, p, s, xloc=xloc.bar_time, style=above ? label.style_label_down : label.style_label_up, color=color.new(color.white, 100), textcolor=c, size=size.small, text_formatting=text.format_bold))
+drawPat(array<float> k, color c, string tg) =>
+    if k.get(0) != 0
+        bear = k.get(0) < 0
+        brk = k.get(7) == 1
+        t2 = int(k.get(3))
+        p2 = k.get(4)
+        hsTxt(int(k.get(1)), k.get(2), hsT1 + tg, bear, c)
+        hsTxt(t2, p2, hsT2 + tg, not bear, c)
+        hsTxt(int(k.get(5)), k.get(6), hsT3 + tg, bear, c)
+        tEnd = brk ? int(k.get(8)) : time
+        hsLines.push(line.new(t2, p2, tEnd, p2, xloc=xloc.bar_time, color=c, width=1, extend=brk ? extend.none : extend.right))
+        if brk
+            hsTxt(tEnd, p2, hsT4 + tg, not bear, c)
+    true
+if barstate.islast
+    for l in hsLines
+        line.delete(l)
+    for l in hsLabels
+        label.delete(l)
+    hsLines.clear()
+    hsLabels.clear()
+    for b in obBoxes
+        box.delete(b)
+    for l in obLines
+        line.delete(l)
+    obBoxes.clear()
+    obLines.clear()
+    if hsOn
+        if hsPrevOn and hsPrev.get(1) != hsKeep.get(1)
+            drawPat(hsPrev, color.new(hsCol, 55), "")
+        drawPat(hsKeep, hsCol, "")
+        obT.clear()
+        obB.clear()
+        if hsDOn and csecs <= 86400
+            drawPat(hsKD, hsCol, " D")
+            if obOn
+                obDraw(hsKD, "D")
+                if obPrevOn and hsPD.get(12) != hsKD.get(12)
+                    obDraw(hsPD, "D")
+        if hs4On and csecs <= 14400
+            drawPat(hsK4, hsCol, " 4H")
+            if obOn
+                obDraw(hsK4, "4H")
+                if obPrevOn and hsP4.get(12) != hsK4.get(12)
+                    obDraw(hsP4, "4H")
+hsBreak = hsOn and kDir != 0 and kBrk == 1 and kBrk[1] != 1
+alertcondition(hsBreak and kDir < 0, "1-2-3 break down", "A candle of the pattern timeframe closed under swing 2")
+alertcondition(hsBreak and kDir > 0, "1-2-3 break up", "A candle of the pattern timeframe closed over swing 2")
+
+// ---------------------------------------------------------------------
+// BASE: the strongest untouched consolidation that price left. Runs on the base timeframe
+// returns: 0 top, 1 bottom, 2 start time of the strongest base under price (price launched UP from it), 3 to 5 the same for the strongest base over price
+basePick(int m, int look, float reach) =>
+    var bTop = array.new<float>()
+    var bBot = array.new<float>()
+    var bT = array.new<int>()
+    var bDir = array.new<int>()
+    var bExt = array.new<float>()
+    var bBar = array.new<int>()
+    // the m candles before this one all share a common price, and this candle closes out of them
+    cHi = ta.highest(high, m)[1]
+    cLo = ta.lowest(low, m)[1]
+    shared = ta.lowest(high, m)[1] >= ta.highest(low, m)[1]
+    if shared and not na(cHi)
+        if close > cHi or close < cLo
+            bTop.push(cHi)
+            bBot.push(cLo)
+            bT.push(time[m])
+            bDir.push(close > cHi ? 1 : -1)
+            bExt.push(close > cHi ? high : low)
+            bBar.push(bar_index)
+            if bTop.size() > 80
+                bTop.shift()
+                bBot.shift()
+                bT.shift()
+                bDir.shift()
+                bExt.shift()
+                bBar.shift()
+    // follow each base: how far price got away, and drop it once price comes back into it
+    int i = bTop.size() - 1
+    while i >= 0
+        if bT.get(i) < time[m]
+            // price came back into it, or it is too old
+            if (bDir.get(i) == 1 and low <= bTop.get(i)) or (bDir.get(i) == -1 and high >= bBot.get(i)) or bar_index - bBar.get(i) > look
+                bTop.remove(i)
+                bBot.remove(i)
+                bT.remove(i)
+                bDir.remove(i)
+                bExt.remove(i)
+                bBar.remove(i)
+            else
+                bExt.set(i, bDir.get(i) == 1 ? math.max(bExt.get(i), high) : math.min(bExt.get(i), low))
+        i -= 1
+    out = array.new<float>(6, na)
+    float bestU = 0
+    float bestD = 0
+    // only bases price can reach: no farther than the bigger of the last 2 finished candles' ranges, times the setting
+    maxD = reach * math.max(high - low, nz(high[1] - low[1]), nz(high[2] - low[2]))
+    if bTop.size() > 0
+        for k = 0 to bTop.size() - 1
+            h = math.max(bTop.get(k) - bBot.get(k), syminfo.mintick)
+            if bDir.get(k) == 1
+                imp = (bExt.get(k) - bTop.get(k)) / h
+                if imp > bestU and (na(reach) or close - bTop.get(k) <= maxD)
+                    bestU := imp
+                    out.set(0, bTop.get(k))
+                    out.set(1, bBot.get(k))
+                    out.set(2, bT.get(k))
+            else
+                imp = (bBot.get(k) - bExt.get(k)) / h
+                if imp > bestD and (na(reach) or bBot.get(k) - close <= maxD)
+                    bestD := imp
+                    out.set(3, bTop.get(k))
+                    out.set(4, bBot.get(k))
+                    out.set(5, bT.get(k))
+    out
+bA = request.security(syminfo.tickerid, baseTf, basePick(baseM, baseLook, dNear ? dGap : na), lookahead=barmerge.lookahead_off)
+var baseLines = array.new<line>()
+var baseBoxes = array.new<box>()
+var baseLabels = array.new<label>()
+baseDraw(float top, float bot, float t, float edge) =>
+    if not na(top)
+        tR = time + extBars * csecs * 1000
+        baseLines.push(line.new(int(t), edge, tR, edge, xloc=xloc.bar_time, color=baseCol, width=2))
+        baseLabels.push(label.new(tR, edge, "Base", xloc=xloc.bar_time, style=label.style_label_left, color=color.new(color.white, 100), textcolor=baseCol, size=size.tiny, text_formatting=text.format_bold))
+    true
+if barstate.islast
+    for l in baseLines
+        line.delete(l)
+    for b in baseBoxes
+        box.delete(b)
+    for l in baseLabels
+        label.delete(l)
+    baseLines.clear()
+    baseBoxes.clear()
+    baseLabels.clear()
+    if baseOn and not na(bA)
+        // bearish 1-2-3: the base under price. Bullish: the base over price. No pattern: both
+        if kDir <= 0
+            baseDraw(bA.get(0), bA.get(1), bA.get(2), bA.get(0))
+        if kDir >= 0
+            baseDraw(bA.get(3), bA.get(4), bA.get(5), bA.get(4))
+
+// ---------------------------------------------------------------------
+// Midnight open: the open price of the first candle of the New York day (00:00 New York time)
+moOn  = input.bool(true, "Midnight open line (00:00 New York)", group="Midnight")
+moExt = input.int(4, "Midnight line: run past the last candle by (candles)", minval=1, maxval=100, group="Midnight")
+moTxt = input.string("Midnight", "Midnight line: text at the right end", group="Midnight")
+moCol = input.color(#5d606b, "Midnight line", group="Midnight")
+moBiasOn = input.bool(true, "Midnight bias: color the line bullish or bearish", group="Midnight", tooltip="Bullish: the line and its text turn the bullish color and the text gets an up arrow. Bearish: the bearish color and a down arrow. Which way counts as bullish is the setting below. With no 1-2-3 on that timeframe the line keeps its plain color.")
+moBiasHow = input.string("Price above midnight = bullish", "Midnight bias: how it is read", options=["Price above midnight = bullish", "Swing 3 above midnight = bullish", "Midnight above swing 3 = bullish"], group="Midnight", tooltip="First option: the last close on the chart is above the midnight open = bullish, below it = bearish. It does not need a 1-2-3. The other 2 options compare the midnight open with swing 3 of the 1-2-3 (v54 and v52 / v53).")
+moBiasTf = input.string("1H", "Midnight bias: use swing 3 of this 1-2-3", options=["1H", "4H", "D"], group="Midnight")
+moPick() =>
+    var float p = na
+    var int t = na
+    d = dayofmonth(time, "America/New_York")
+    wd = dayofweek(time, "America/New_York")
+    // a new New York day. Sunday is skipped: the Sunday evening open is not a midnight, so Friday's line stays until Monday 00:00
+    if d != d[1] and wd != dayofweek.sunday
+        p := open
+        t := time
+    [p, t]
+[moP1, moT1] = moPick()
+[moP2, moT2] = request.security(syminfo.tickerid, "60", moPick(), lookahead=barmerge.lookahead_off)
+// 1H charts and lower read it from their own candles. Charts between 1H and Daily (for example 4H) read it from 1H candles,
+// because their own candles do not start at midnight
+moP = csecs <= 3600 ? moP1 : moP2
+moT = csecs <= 3600 ? moT1 : moT2
+var line moLn = na
+var label moLb = na
+if barstate.islast
+    line.delete(moLn)
+    label.delete(moLb)
+    if moOn and timeframe.isintraday and not na(moP) and not na(moT)
+        moR = time + moExt * csecs * 1000
+        float mo3 = na
+        if moBiasTf == "1H" and hsKeep.get(0) != 0
+            mo3 := hsKeep.get(6)
+        if moBiasTf == "4H" and hsK4.get(0) != 0
+            mo3 := hsK4.get(6)
+        if moBiasTf == "D" and hsKD.get(0) != 0
+            mo3 := hsKD.get(6)
+        int moRaw = not moBiasOn or na(mo3) ? 0 : mo3 > moP ? 1 : mo3 < moP ? -1 : 0
+        int moPx = not moBiasOn ? 0 : close > moP ? 1 : close < moP ? -1 : 0
+        int moB = moBiasHow == "Price above midnight = bullish" ? moPx : moBiasHow == "Swing 3 above midnight = bullish" ? moRaw : -moRaw
+        moC = moB == 1 ? bullCol : moB == -1 ? bearCol : moCol
+        moS = moTxt + (moB == 1 ? " ↑" : moB == -1 ? " ↓" : "")
+        moLn := line.new(moT, moP, moR, moP, xloc=xloc.bar_time, color=moC, width=1, style=line.style_solid)
+        moLb := label.new(moR, moP, moS, xloc=xloc.bar_time, style=label.style_label_left, color=color.new(color.white, 100), textcolor=moC, size=size.tiny, text_formatting=moB != 0 ? text.format_bold : text.format_none)
+// =====================================================================
+// v61 LIVE LAYER (added on top of the unchanged v55 drawing above)
+// Mirrors livescan/live_scan_v2.py VERSION v20.0 (P3 market entries + HTF books). Was v2.55 up to v81.
+// See pine/CHANGES_v61plus.md. Built for the 1H chart.
+// v89: 15m/30m OPEN since v87 (LTF block off). Old note: 15m/30m log only (v2.55) except the v12 15m SELL override on GBPUSD/EURUSD/EURJPY/GBPJPY (1H floor applies, v20). No lookahead; signals on confirmed bars only.
+// =====================================================================
+lvOn      = input.bool(true, "Live v2.55: mark P3 signals with the live scanner verdict", group="Live v2.55")
+lvKeep    = input.int(60, "Live v2.55: keep this many recent signals drawn", minval=5, maxval=120, group="Live v2.55")
+lvLineN   = input.int(12, "Live v2.55: entry / SL / TP lines run this many candles", minval=2, maxval=100, group="Live v2.55")
+lvBlkLn   = input.bool(true, "Live v2.55: also draw entry / SL / TP lines on blocked signals (faint)", group="Live v2.55")
+lvBypass  = input.bool(true, "Live v2.55: mirror the v2.21 MINSTOP bypass (GBPJPY, GBPCAD, GBPNZD, EURAUD, XAGUSD)", group="Live v2.55", tooltip="A blocked 1H signal on these pairs is re-qualified when its stop is at least the MINSTOP value (EURAUD stays blocked when room < 1R). Whitelist, floor and the GBP session rule still apply after it.")
+lvVolOn   = input.bool(true, "Live v2.55: XAUUSD low-vol gate (1H ATR14 percentile over 500 bars < 0.40 blocks)", group="Live v2.55")
+lvExec    = input.bool(false, "EXECUTE_MODE: turn the 1H stop floor off", group="Live v2.55", tooltip="Live scanner v2.53 defaulted this on. At 2x spread, floor-off loses about 1,400–1,700R per window. Default here is OFF so the chart matches the gate-passing book. EURUSD 2H/4H floors stay on either way. Risk caps are unchanged.")
+lvPrescan = input.string("any", "Jimmy prescan allowed side (outside file; chart input)", options=["any", "buy", "sell", "none"], group="Live v2.55", tooltip="v2.51: allowed_side=none is a hard block. Default 'any' does not change verdicts (the prescan file is not on the chart).")
+lvHtfOn   = input.bool(true, "Live v2.55: EURUSD 4H book + 2H book (room >= 1.5R) on the 1H chart", group="Live v2.55")
+lvTblOn   = input.bool(true, "Live v2.55: rules table (show)", group="Live v2.55")
+lvTblPos  = input.string("bottom_left", "Rules table position", options=["bottom_left","top_left","top_right","bottom_right","middle_left"], group="Live v2.55")  // v86 Rewind 08:55: table hid newest bars in Bar Replay
+lvQCol    = input.color(#00C853, "Live v2.55: qualified", group="Live v2.55")
+lvBCol    = input.color(#787B86, "Live v2.55: blocked", group="Live v2.55")
+lvGCol    = #FF8C00
+lvVer     = "v23.2"
+lvLtfBlockOn = false  // v87 = scanner v23.0 LTF_OPEN (Ever 09:17 PT): 15m/30m rows go through the normal checks
+lvIs1H    = timeframe.period == "60"
+lvIsLtf   = timeframe.period == "15" or timeframe.period == "30"
+
+// symbol key = syminfo.ticker without the broker prefix (OANDA NAS100USD / US30USD -> NAS100 / US30)
+lvSymKey() =>
+    string s = syminfo.ticker
+    str.startswith(s, "NAS100") ? "NAS100" : str.startswith(s, "US30") ? "US30" : s
+lvSym = lvSymKey()
+lvIsIdx = lvSym == "NAS100" or lvSym == "US30"
+
+// MINSTOP and MINSTOP_FLOOR (v2.45 20x + MINSTOP overrides; v2.52 XAU 10x = 3.0)
+var map<string, float> lvMin = map.new<string, float>()
+var map<string, float> lvFloor = map.new<string, float>()
+if barstate.isfirst
+    lvMin.put("GBPJPY", 0.50)
+    lvMin.put("EURAUD", 0.0050)
+    lvMin.put("XAGUSD", 0.60)
+    lvMin.put("GBPCAD", 0.0060)
+    lvMin.put("GBPNZD", 0.0078)
+    lvFloor.put("EURUSD", 0.002)
+    lvFloor.put("AUDUSD", 0.0024)
+    lvFloor.put("NZDUSD", 0.0032)
+    lvFloor.put("USDCAD", 0.0032)
+    lvFloor.put("USDCHF", 0.003)
+    lvFloor.put("EURCHF", 0.0036)
+    lvFloor.put("EURNZD", 0.006)
+    lvFloor.put("EURCAD", 0.0044)
+    lvFloor.put("AUDCAD", 0.004)
+    lvFloor.put("AUDNZD", 0.005)
+    lvFloor.put("AUDCHF", 0.004)
+    lvFloor.put("NZDCAD", 0.0052)
+    lvFloor.put("NZDCHF", 0.0052)
+    lvFloor.put("CADCHF", 0.0044)
+    lvFloor.put("GBPUSD", 0.00325)  // v74: 25x (was 20x=0.0026)
+    lvFloor.put("GBPAUD", 0.0056)
+    lvFloor.put("EURGBP", 0.0028)
+    lvFloor.put("USDJPY", 0.12)  // v70: 10x (was 20x=0.24)
+    lvFloor.put("EURJPY", 0.27)  // v72: 15x (was 20x=0.36)
+    lvFloor.put("AUDJPY", 0.18)  // v73: 1H 10x (4H book keeps 20x=0.36)
+    lvFloor.put("NZDJPY", 0.44)
+    lvFloor.put("CHFJPY", 0.5)
+    lvFloor.put("CADJPY", 0.44)  // v82: back to scanner 0.44 (v78 10x never applied in scanner; CADJPY 1H is log-only)
+    lvFloor.put("XAUUSD", 3.0)
+    lvFloor.put("GBPJPY", 0.375)  // v71: 15x (was 20x=0.50)
+    lvFloor.put("EURAUD", 0.0050)
+    lvFloor.put("XAGUSD", 0.45)  // v77: 15x (was 20x=0.60)
+    lvFloor.put("GBPCAD", 0.0060)
+    lvFloor.put("GBPNZD", 0.0078)
+
+// WHITELIST (v2.46 took EURCAD / AUDNZD / AUDCHF / CADCHF off)
+lvWL = "|XAUUSD|XAGUSD|GBPCAD|EURCHF|EURUSD|GBPUSD|USDJPY|AUDUSD|NZDUSD|USDCAD|USDCHF|EURJPY|GBPJPY|EURGBP|EURAUD|GBPAUD|AUDJPY|NZDJPY|CADJPY|CHFJPY|AUDCAD|EURNZD|GBPNZD|NZDCAD|NZDCHF|NAS100|US30|"
+lvOnWL = str.contains(lvWL, "|" + lvSym + "|")
+
+// ---- P3 detector: same swing logic as v55 pat123 / scanner pat123_p3_entries, on the chart's own candles
+var lvTy = array.new<int>()
+var lvPp = array.new<float>()
+lvPh = ta.pivothigh(high, hsN, hsN)
+lvPl = ta.pivotlow(low, hsN, hsN)
+bool lvNw = false
+for lvSide = 0 to 1
+    float lvP = lvSide == 0 ? lvPh : lvPl
+    int lvT = lvSide == 0 ? 1 : -1
+    if not na(lvP)
+        lvNw := true
+        int lvM = lvTy.size()
+        if lvM > 0 and lvTy.get(lvM - 1) == lvT
+            if (lvT == 1 and lvP > lvPp.get(lvM - 1)) or (lvT == -1 and lvP < lvPp.get(lvM - 1))
+                lvPp.set(lvM - 1, lvP)
+        else
+            lvTy.push(lvT)
+            lvPp.push(lvP)
+            if lvTy.size() > 8
+                lvTy.shift()
+                lvPp.shift()
+bool lvBirth = false
+int lvDir = 0
+float lvP3 = na
+if lvNw and lvTy.size() >= 3
+    int lvK = lvTy.size() - 3
+    int lvT0 = lvTy.get(lvK)
+    float lvQ1 = lvPp.get(lvK)
+    float lvQ3 = lvPp.get(lvK + 2)
+    float lvQ0 = lvK >= 2 ? lvPp.get(lvK - 2) : na
+    bool lvTurn = not na(lvQ0) and (lvT0 == 1 ? lvQ1 > lvQ0 : lvQ1 < lvQ0)
+    if lvTurn and lvTy.get(lvK + 1) == -lvT0 and lvTy.get(lvK + 2) == lvT0 and (lvT0 == 1 ? lvQ3 < lvQ1 : lvQ3 > lvQ1)
+        lvBirth := true
+        lvDir := -lvT0
+        lvP3 := lvQ3
+
+// HTF P3 pack (runs inside request.security on 4H / 2H candles; var state is per context)
+lvP3Pack() =>
+    var array<int> ty = array.new<int>()
+    var array<float> pp = array.new<float>()
+    float ph = ta.pivothigh(high, hsN, hsN)
+    float pl = ta.pivotlow(low, hsN, hsN)
+    bool nw = false
+    for side = 0 to 1
+        float p = side == 0 ? ph : pl
+        int t = side == 0 ? 1 : -1
+        if not na(p)
+            nw := true
+            int m = ty.size()
+            if m > 0 and ty.get(m - 1) == t
+                if (t == 1 and p > pp.get(m - 1)) or (t == -1 and p < pp.get(m - 1))
+                    pp.set(m - 1, p)
+            else
+                ty.push(t)
+                pp.push(p)
+                if ty.size() > 8
+                    ty.shift()
+                    pp.shift()
+    bool birth = false
+    int dir = 0
+    float p3v = na
+    if nw and ty.size() >= 3
+        int k = ty.size() - 3
+        int t0 = ty.get(k)
+        float q1 = pp.get(k)
+        float q3 = pp.get(k + 2)
+        float q0 = k >= 2 ? pp.get(k - 2) : na
+        bool turn = not na(q0) and (t0 == 1 ? q1 > q0 : q1 < q0)
+        if turn and ty.get(k + 1) == -t0 and ty.get(k + 2) == t0 and (t0 == 1 ? q3 < q1 : q3 > q1)
+            birth := true
+            dir := -t0
+            p3v := q3
+    [birth, dir, p3v]
+
+[lvH4Birth, lvH4Dir, lvH4P3] = request.security(syminfo.tickerid, "240", lvP3Pack(), lookahead=barmerge.lookahead_off)
+[lvH2Birth, lvH2Dir, lvH2P3] = request.security(syminfo.tickerid, "120", lvP3Pack(), lookahead=barmerge.lookahead_off)
+lvNew4 = timeframe.change("240")
+lvNew2 = timeframe.change("120")
+
+// ---- prior-week high / low, week rolls at 17:00 New York Sunday (Python: (ny + 7h) W-SUN period)
+lvShift = time + 7 * 3600000
+lvDow = dayofweek(lvShift, "America/New_York")
+lvWkKey = timestamp("UTC", year(lvShift, "America/New_York"), month(lvShift, "America/New_York"), dayofmonth(lvShift, "America/New_York"), 0, 0) - ((lvDow + 5) % 7) * 86400000
+var int lvCurKey = na
+var float lvWkHi = na
+var float lvWkLo = na
+var float lvPwHi = na
+var float lvPwLo = na
+if na(lvCurKey) or lvWkKey != lvCurKey
+    if not na(lvCurKey)
+        lvPwHi := lvWkHi
+        lvPwLo := lvWkLo
+    lvCurKey := lvWkKey
+    lvWkHi := high
+    lvWkLo := low
+else
+    lvWkHi := math.max(lvWkHi, high)
+    lvWkLo := math.min(lvWkLo, low)
+
+// ---- prior forex day direction (rolls 17:00 NY). Used by the v2.50 AUDUSD filter.
+lvDayKey = timestamp("UTC", year(lvShift, "America/New_York"), month(lvShift, "America/New_York"), dayofmonth(lvShift, "America/New_York"), 0, 0)
+var int lvCurDay = na
+var float lvDayO = na
+var float lvDayC = na
+var float lvDayH = na
+var float lvDayL = na
+var float lvPdHi = na
+var float lvPdLo = na
+var int lvPdDir = 0
+if na(lvCurDay) or lvDayKey != lvCurDay
+    if not na(lvCurDay) and not na(lvDayO) and not na(lvDayC)
+        lvPdDir := lvDayC > lvDayO ? 1 : lvDayC < lvDayO ? -1 : 0
+        lvPdHi := lvDayH
+        lvPdLo := lvDayL
+    lvCurDay := lvDayKey
+    lvDayO := open
+    lvDayC := close
+    lvDayH := high
+    lvDayL := low
+else
+    lvDayC := close
+    lvDayH := math.max(lvDayH, high)
+    lvDayL := math.min(lvDayL, low)
+
+// ---- midnight (00:00 New York) open. Log-only except XAUUSD (v2.52 hard block).
+var float lvMid = na
+if hour(time, "America/New_York") == 0 and minute(time, "America/New_York") == 0
+    lvMid := open
+
+// ---- 4H close vs EMA20 of CLOSED 4H bars (no lookahead). A still-forming 4H bar is replaced by the one before it
+[lvC4, lvE4, lvC4p, lvE4p, lvT4c] = request.security(syminfo.tickerid, "240", [close, ta.ema(close, 20), close[1], ta.ema(close, 20)[1], time_close], lookahead=barmerge.lookahead_off)
+lv4Done = not na(lvT4c) and lvT4c <= time_close
+lvTr4C = lv4Done ? lvC4 : lvC4p
+lvTr4E = lv4Done ? lvE4 : lvE4p
+// v79: XAU 1H uses 4H EMA50 (closed 4H bars, no lookahead)
+[lvE50, lvE50p, lvT4c50] = request.security(syminfo.tickerid, "240", [ta.ema(close, 50), ta.ema(close, 50)[1], time_close], lookahead=barmerge.lookahead_off)
+lvTr4E50 = (not na(lvT4c50) and lvT4c50 <= time_close) ? lvE50 : lvE50p
+// v80: prior forex day move vs 0.3*ATR14 (SMA true range) of daily bars, prior day only
+[lvDMv1, lvDAtr1] = request.security(syminfo.tickerid, "D", [close[1] - open[1], ta.sma(ta.tr(true), 14)[1]], lookahead=barmerge.lookahead_on)
+lvPdDirT = na(lvDAtr1) ? 0 : (math.abs(lvDMv1) < 0.3 * lvDAtr1 ? 0 : (lvDMv1 > 0 ? 1 : -1))
+
+// ---- XAU low-vol gate / AUDUSD stop-ATR: 1H ATR14 as an SMA of true range (pointsboxes.atr)
+lvA14 = ta.sma(ta.tr(true), 14)
+
+// ---- drawing store and counters
+var lvLbs = array.new<label>()
+var lvLns = array.new<line>()
+var lvGLbs = array.new<label>()
+var array<int> lvNQ = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNB = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNQB = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNQS = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNStop = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNRoom = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNCt = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNGbp = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNWl = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNVol = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNIdx = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNByp = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNSoft = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNAud = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNMid = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNLtf = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNHtf = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNPre = array.new_int(1, 0)  // 12/1 Replay: array so functions can update (CE10008 fix)
+var array<int> lvNLog = array.new_int(1, 0)  // v82: log-only book blocks
+var array<int> lvNLate = array.new_int(1, 0)  // v82: v16 late-entry + v19 GBPUSD stop-ATR blocks
+var array<int> lvNOvr = array.new_int(1, 0)  // v82: v12 15m override signals seen (any verdict)
+lvFmt(float x) => str.tostring(x, format.mintick)
+// v83: round the no-entry-past line like live_scan_v2.px() so chart, scanner and preplace_check agree
+lvNepR(float x) => na(x) ? na : (lvSym == "XAUUSD" or lvSym == "XAGUSD" or lvSym == "US30" or lvSym == "NAS100") ? math.round(x, 2) : str.contains(lvSym, "JPY") ? math.round(x, 3) : math.round(x, 5)
+lvLine(int x1, float y, color c, string st) =>
+    lvLns.push(line.new(x1, y, x1 + lvLineN, y, xloc=xloc.bar_index, color=c, width=1, style=st))
+    while lvLns.size() > 3 * lvKeep
+        line.delete(lvLns.shift())
+    true
+lvPwTgt(bool buy, float ent, float sg, float risk) =>
+    float best = na
+    float tgt = na
+    if lvIsIdx
+        tgt := ent + sg * 1.5 * risk
+    else
+        if not na(lvPwHi) and (buy ? lvPwHi > ent : lvPwHi < ent)
+            best := lvPwHi
+        if not na(lvPwLo) and (buy ? lvPwLo > ent : lvPwLo < ent)
+            best := na(best) ? lvPwLo : (buy ? math.min(best, lvPwLo) : math.max(best, lvPwLo))
+        tgt := na(best) ? ent + sg * 2.0 * risk : best
+    tgt
+// v65: EURNZD prior-day else 3R. v66: EURAUD pday if >=1.5R, else pweek if >=1.5R, else 3R.
+lvPlanTgt(bool buy, float ent, float sg, float risk) =>
+    float tgt = na
+    if lvSym == "EURNZD"
+        float best = na
+        if not na(lvPdHi) and (buy ? lvPdHi > ent : lvPdHi < ent)
+            best := lvPdHi
+        if not na(lvPdLo) and (buy ? lvPdLo > ent : lvPdLo < ent)
+            best := na(best) ? lvPdLo : (buy ? math.min(best, lvPdLo) : math.max(best, lvPdLo))
+        tgt := na(best) ? ent + sg * 3.0 * risk : best
+    else if lvSym == "EURAUD"
+        float dBest = na
+        if not na(lvPdHi) and (buy ? lvPdHi > ent : lvPdHi < ent)
+            dBest := lvPdHi
+        if not na(lvPdLo) and (buy ? lvPdLo > ent : lvPdLo < ent)
+            dBest := na(dBest) ? lvPdLo : (buy ? math.min(dBest, lvPdLo) : math.max(dBest, lvPdLo))
+        float dRoom = na(dBest) ? na : sg * (dBest - ent) / risk
+        if not na(dRoom) and dRoom >= 1.5
+            tgt := dBest
+        else
+            float wBest = na
+            if not na(lvPwHi) and (buy ? lvPwHi > ent : lvPwHi < ent)
+                wBest := lvPwHi
+            if not na(lvPwLo) and (buy ? lvPwLo > ent : lvPwLo < ent)
+                wBest := na(wBest) ? lvPwLo : (buy ? math.min(wBest, lvPwLo) : math.max(wBest, lvPwLo))
+            float wRoom = na(wBest) ? na : sg * (wBest - ent) / risk
+            tgt := (not na(wRoom) and wRoom >= 1.5) ? wBest : ent + sg * 3.0 * risk
+    else if lvSym == "EURUSD"
+        // 1H only (HTF books still use lvPwTgt)
+        float dBest = na
+        if not na(lvPdHi) and (buy ? lvPdHi > ent : lvPdHi < ent)
+            dBest := lvPdHi
+        if not na(lvPdLo) and (buy ? lvPdLo > ent : lvPdLo < ent)
+            dBest := na(dBest) ? lvPdLo : (buy ? math.min(dBest, lvPdLo) : math.max(dBest, lvPdLo))
+        tgt := na(dBest) ? ent + sg * 1.5 * risk : dBest
+    else if lvSym == "XAUUSD"
+        // v79: 1H TP = fixed 6R (XAU 2H book still uses lvPwTgt + floor 6.0)
+        tgt := ent + sg * 6.0 * risk
+    else if lvSym == "XAGUSD"
+        tgt := ent + sg * 3.0 * risk
+    else if lvSym == "GBPAUD"
+        // v76: prior-day H/L else 2R
+        float dBest = na
+        if not na(lvPdHi) and (buy ? lvPdHi > ent : lvPdHi < ent)
+            dBest := lvPdHi
+        if not na(lvPdLo) and (buy ? lvPdLo > ent : lvPdLo < ent)
+            dBest := na(dBest) ? lvPdLo : (buy ? math.min(dBest, lvPdLo) : math.max(dBest, lvPdLo))
+        tgt := na(dBest) ? ent + sg * 2.0 * risk : dBest
+    else
+        tgt := lvPwTgt(buy, ent, sg, risk)
+    tgt
+lvMark(bool qual, bool buy, string first, string tip, string txt, float ent, float stp, float tgt, bool byp, string soft) =>
+    lvLbs.push(label.new(bar_index, buy ? low : high, txt, xloc=xloc.bar_index, yloc=buy ? yloc.belowbar : yloc.abovebar, style=buy ? label.style_label_up : label.style_label_down, color=qual ? lvQCol : color.new(lvBCol, 20), textcolor=qual ? color.black : color.white, size=size.small, tooltip=tip))
+    while lvLbs.size() > lvKeep
+        label.delete(lvLbs.shift())
+    if byp or soft != ""
+        lvGLbs.push(label.new(bar_index, stp, "G: " + (byp ? "v2.21 bypass " : "") + soft, xloc=xloc.bar_index, style=label.style_label_left, color=color.new(color.white, 100), textcolor=lvGCol, size=size.tiny))
+        while lvGLbs.size() > lvKeep
+            label.delete(lvGLbs.shift())
+    if qual or lvBlkLn
+        color ce = qual ? color.new(#2962FF, 0) : color.new(lvBCol, 50)
+        color cs = qual ? color.new(#F23645, 0) : color.new(lvBCol, 50)
+        color ct = qual ? color.new(#00C853, 0) : color.new(lvBCol, 50)
+        string st = qual ? line.style_solid : line.style_dotted
+        lvLine(bar_index, ent, ce, st)
+        lvLine(bar_index, stp, cs, st)
+        lvLine(bar_index, tgt, ct, st)
+    if qual
+        lvNQ.set(0, lvNQ.get(0) + (1))
+        lvNQB.set(0, lvNQB.get(0) + (buy ? 1 : 0))
+        lvNQS.set(0, lvNQS.get(0) + (buy ? 0 : 1))
+    else
+        lvNB.set(0, lvNB.get(0) + (1))
+        lvNStop.set(0, lvNStop.get(0) + ((first == "BLOCK: stop floor" or str.startswith(first, "BLOCK: 15m ovr stop") or first == "BLOCK: stop<20x" or first == "BLOCK: stop<10x" or str.startswith(first, "BLOCK: 4H stop") or str.startswith(first, "BLOCK: 2H stop")) ? 1 : 0))
+        lvNRoom.set(0, lvNRoom.get(0) + (str.startswith(first, "BLOCK: room") or str.startswith(first, "BLOCK: 4H room") or str.startswith(first, "BLOCK: 2H room") ? 1 : 0))
+        lvNCt.set(0, lvNCt.get(0) + (first == "BLOCK: CT 4H" ? 1 : 0))
+        lvNGbp.set(0, lvNGbp.get(0) + (first == "BLOCK: GBP NY/Fri" ? 1 : 0))
+        lvNWl.set(0, lvNWl.get(0) + (first == "BLOCK: not whitelisted" ? 1 : 0))
+        lvNVol.set(0, lvNVol.get(0) + (first == "BLOCK: XAU low-vol" ? 1 : 0))
+        lvNIdx.set(0, lvNIdx.get(0) + (str.startswith(first, "BLOCK: IDX") ? 1 : 0))
+        lvNAud.set(0, lvNAud.get(0) + (first == "BLOCK: AUDUSD PD/ATR" ? 1 : 0))
+        lvNMid.set(0, lvNMid.get(0) + (first == "BLOCK: XAU Midnight" ? 1 : 0))
+        lvNLtf.set(0, lvNLtf.get(0) + (first == "BLOCK: 15m/30m log only" or first == "BLOCK: not 1H" or first == "BLOCK: LTF slice cut v23.1 (10y red)" or first == "BLOCK: LTF_HOUR_CUT" ? 1 : 0))
+        lvNPre.set(0, lvNPre.get(0) + (str.startswith(first, "BLOCK: prescan") ? 1 : 0))
+        lvNLog.set(0, lvNLog.get(0) + (str.startswith(first, "BLOCK: log-only") ? 1 : 0))
+        lvNLate.set(0, lvNLate.get(0) + ((str.startswith(first, "BLOCK: STALE") or str.startswith(first, "BLOCK: GBPUSD stop<0.75ATR")) ? 1 : 0))
+    true
+
+bool lvQualBuy = false
+bool lvQualSell = false
+
+// ---- 1H P3 path (or LTF log-only block)
+if lvOn and lvBirth and barstate.isconfirmed
+    bool lvBuy = lvDir == 1
+    float lvSg = lvBuy ? 1.0 : -1.0
+    float lvEnt = close
+    float lvStp = lvP3
+    float lvRisk = math.abs(lvEnt - lvStp)
+    bool lvOkSide = lvRisk > 0 and lvSg * (lvEnt - lvStp) > 0
+    float lvTgt = lvPlanTgt(lvBuy, lvEnt, lvSg, lvRisk)
+    float lvRoom = lvOkSide ? lvSg * (lvTgt - lvEnt) / lvRisk : na
+    // v12.0 EVER_OVERRIDE + v20.0 OVR15M_FLOOR: 15m SELL rows on these 4 skip ONLY the LTF log-only block; 1H floor still applies
+    bool lvOvr = timeframe.period == "15" and not lvBuy and (lvSym == "GBPUSD" or lvSym == "EURUSD" or lvSym == "EURJPY" or lvSym == "GBPJPY")
+    float lvRoomMin = 1.0
+    if lvSym == "AUDUSD"
+        lvRoomMin := 1.5
+    else if lvSym == "USDJPY" or lvSym == "GBPJPY" or lvSym == "EURJPY"
+        lvRoomMin := 2.5
+    else if lvSym == "AUDJPY"
+        lvRoomMin := 1.5
+    else if lvSym == "GBPUSD"
+        lvRoomMin := 0.75
+    else if lvSym == "GBPAUD"
+        lvRoomMin := 1.25
+    else if lvSym == "XAGUSD"
+        lvRoomMin := 2.0
+    else if lvSym == "CADJPY"
+        lvRoomMin := 1.0  // v82: scanner ROOM_MIN_1H has no CADJPY (v78 r1.5 not applied; book is log-only anyway)
+    if lvOvr
+        lvRoomMin := 1.0  // scanner: non-1H rows use room min 1.0
+    // v16 LATE_ENTRY_GUARD room line: max(1R, book min)
+    float lvRmG = math.max(1.0, lvRoomMin)
+    float lvNep = lvOkSide and not na(lvTgt) ? lvNepR((lvTgt + lvRmG * lvStp) / (1.0 + lvRmG)) : na
+    // v10.1/v11.2 REWIND_LOGONLY 1H + v15.0/v17.0 REPLAY_AUDIT_LOGONLY 1H
+    bool lvLog1H = lvIs1H and (lvSym == "EURUSD" or lvSym == "EURJPY" or lvSym == "GBPAUD" or lvSym == "GBPJPY" or lvSym == "USDJPY" or lvSym == "AUDJPY" or lvSym == "CADJPY" or lvSym == "USDCAD" or lvSym == "EURAUD" or lvSym == "NZDJPY" or lvSym == "CHFJPY")  // v22.0: + USDCAD, EURAUD; v22.2: + NZDJPY, CHFJPY
+    bool lvLogChfBuy = lvIs1H and lvBuy and (lvSym == "EURCHF" or lvSym == "NZDCHF")  // v22.0 CUTBOOKS: CHF 1H buys log-only
+    // v88 = scanner v23.1 LTF_CUT: 10y-red 15m/30m pair+side slices stay log-only (LTF_CUT_SLICES)
+    bool lvIs15 = timeframe.period == "15"
+    bool lvIs30 = timeframe.period == "30"
+    bool lvLtfCut = lvIsLtf and not lvOvr and ((lvIs30 and lvSym == "EURUSD") or (lvIs30 and not lvBuy and lvSym == "AUDUSD") or (not lvBuy and lvSym == "USDJPY") or (lvIs15 and not lvBuy and lvSym == "AUDJPY") or (lvBuy and lvSym == "GBPAUD") or (lvIs30 and lvBuy and lvSym == "USDCAD") or (lvIs30 and lvBuy and lvSym == "EURNZD") or (lvIs15 and lvBuy and lvSym == "EURAUD") or (lvIs30 and lvSym == "USDCHF") or (lvIs15 and not lvBuy and lvSym == "CHFJPY"))
+    // v90 = scanner v23.2 LTF_HOUR_CUT: generic 15m/30m rows (not v12 override, not XAU 15m book) whose fill bar opens NY hour 11 or 14-18
+    int lvFillHrNy = hour(time_close, "America/New_York")
+    bool lvLtfHourCut = lvIsLtf and not lvOvr and not (lvSym == "XAUUSD" and lvIs15) and (lvFillHrNy == 11 or (lvFillHrNy >= 14 and lvFillHrNy <= 18))
+    array<string> lvWhy = array.new<string>()
+    if lvIsLtf and not lvOvr and lvLtfBlockOn
+        lvWhy.push("BLOCK: 15m/30m log only")
+    else if lvLtfCut
+        lvWhy.push("BLOCK: LTF slice cut v23.1 (10y red)")
+    else if lvLtfHourCut
+        lvWhy.push("BLOCK: LTF_HOUR_CUT")
+    else if not lvIs1H and not lvOvr and not lvIsLtf
+        lvWhy.push("BLOCK: not 1H")
+    bool lvRoomBad = na(lvRoom) or lvRoom < 1.0
+    if lvWhy.size() == 0
+        if na(lvRoom)
+            lvWhy.push("BLOCK: room n/a")
+        else if lvRoom < lvRoomMin
+            lvWhy.push("BLOCK: room<" + str.tostring(lvRoomMin) + "R")
+        if (lvSym == "XAUUSD" or lvSym == "GBPCAD" or lvSym == "GBPNZD") and not na(lvTr4E) and not na(lvTr4C)
+            bool lvUp = lvSym == "XAUUSD" ? lvTr4C > lvTr4E50 : lvTr4C > lvTr4E
+            if lvUp != lvBuy
+                lvWhy.push("BLOCK: CT 4H")
+        if lvSym == "XAUUSD" and not (lvPdDirT != 0 and ((lvBuy and lvPdDirT > 0) or (not lvBuy and lvPdDirT < 0)))
+            lvWhy.push("BLOCK: XAU PD not with")
+        if false and lvVolOn and lvSym == "XAUUSD" and bar_index + 1 >= 100  // v79: low-vol gate off on XAU 1H
+            int lvW = math.min(500, bar_index + 1)
+            int lvCnt = 0
+            for lvJ = 0 to lvW - 1
+                if not na(lvA14[lvJ]) and not na(lvA14) and lvA14[lvJ] <= lvA14
+                    lvCnt += 1
+            float lvPct = lvCnt / float(lvW)
+            if not na(lvA14) and lvPct < 0.40
+                lvWhy.push("BLOCK: XAU low-vol")
+        if lvIsIdx
+            if not na(lvRoom) and lvRoom > 4.0
+                lvWhy.push("BLOCK: IDX tgt>4R")
+            float lvRng = high - low
+            float lvWick = lvBuy ? high - close : close - low
+            if lvRng > 0 and lvWick / lvRng > 0.50
+                lvWhy.push("BLOCK: IDX wick>50%")
+        // v2.50 AUDUSD: skip prior-day against AND stop > 3.0 ATR14
+        if lvSym == "AUDUSD"
+            // v84 (Replay 2026-12-01 08:05 PT): prior-day "against" uses the 0.3 x daily ATR14 flat band (lvPdDirT),
+            // same as the tested v2.50 rule (score_book pd_rel / pointsboxes.daily dir) and live_scan_v2 trend_rel.
+            // v83 used the raw close-vs-open lvPdDir, so tiny opposite days (e.g. AUDUSD Nov 23, +0.11 ATR) printed PD/ATR blocks the scanner never makes.
+            bool lvAudPd = lvPdDirT != 0 and ((lvBuy and lvPdDirT < 0) or (not lvBuy and lvPdDirT > 0))
+            bool lvAudAtr = not na(lvA14) and lvA14 > 0 and lvRisk / lvA14 > 3.0
+            if lvAudPd or lvAudAtr
+                lvWhy.push("BLOCK: AUDUSD PD/ATR")
+        // v19.0 GBPUSD1H_STOPATR: GBPUSD 1H book skips stop < 0.75 x 1H ATR14 (SMA true range) at the p3 confirm bar
+        if lvSym == "GBPUSD" and lvIs1H and not na(lvA14) and lvA14 > 0 and lvRisk / lvA14 < 0.75
+            lvWhy.push("BLOCK: GBPUSD stop<0.75ATR")
+        // v90 = scanner v23.2 ATR_STOP<1.0: EURNZD/GBPNZD/NZDUSD 1H skip stop < 1.0 x ATR14 (SMA true range) at the p3 confirm bar
+        if (lvSym == "EURNZD" or lvSym == "GBPNZD" or lvSym == "NZDUSD") and lvIs1H and not na(lvA14) and lvA14 > 0 and lvRisk / lvA14 < 1.0
+            lvWhy.push("BLOCK: ATR_STOP<1.0")
+        // v90 = scanner v23.2 NZDUSD1H_TIME: NZDUSD 1H skip fills 12:00-16:59 NY and NY Fridays (fill = signal-bar close)
+        if lvSym == "NZDUSD" and lvIs1H
+            int lvNzH = hour(time_close, "America/New_York")
+            if (lvNzH >= 12 and lvNzH <= 16) or dayofweek(time_close, "America/New_York") == dayofweek.friday
+                lvWhy.push("BLOCK: NZDUSD1H_TIME")
+        // v2.52 XAU Midnight hard block
+        if false and lvSym == "XAUUSD" and not na(lvMid)  // v79: Midnight hard off on XAU 1H
+            if (lvBuy and not (lvEnt > lvMid)) or (not lvBuy and not (lvEnt < lvMid))
+                lvWhy.push("BLOCK: XAU Midnight")
+    bool lvByp = false
+    if not lvIsLtf and lvIs1H and lvBypass and lvWhy.size() > 0 and lvMin.contains(lvSym) and lvRisk >= lvMin.get(lvSym) and not (lvSym == "EURAUD" and lvRoomBad)
+        lvWhy.clear()
+        lvByp := true
+    if lvWhy.size() == 0
+        if lvLog1H
+            lvWhy.push("BLOCK: log-only " + lvSym + " 1H book" + (lvSym == "EURUSD" ? " (v21 audit: neg 2019-26)" : (lvSym == "USDCAD" or lvSym == "EURAUD" or lvSym == "NZDJPY" or lvSym == "CHFJPY") ? " (v22 cut: neg 2019-26)" : (lvSym == "EURJPY" or lvSym == "GBPAUD") ? " (v15/v17 audit)" : " (v10.1/v11.2 Rewind)"))
+        else if lvOvr
+            lvWhy.push("BLOCK: log-only 15m override sell (v22.1: -141R 2x 2019-26)")
+        else if lvLogChfBuy
+            lvWhy.push("BLOCK: log-only " + lvSym + " 1H buy (v22 cut: CHF 1H buys neg 2019-26)")
+        else if not lvOnWL
+            lvWhy.push("BLOCK: not whitelisted")
+        else if lvOvr and lvFloor.contains(lvSym) and lvRisk < lvFloor.get(lvSym)
+            lvWhy.push("BLOCK: 15m ovr stop floor (v20)")
+        else if lvFloor.contains(lvSym) and lvRisk < lvFloor.get(lvSym)  // v22.1 [4]: floor can't be lifted (lvExec ignored)
+            lvWhy.push(lvSym == "XAUUSD" ? "BLOCK: stop floor" : "BLOCK: stop floor")
+        else if lvSym == "GBPJPY"
+            // v71: Friday skip only (NY 05-13 PT no longer blocks)
+            if dayofweek(time_close, "America/Los_Angeles") == dayofweek.friday
+                lvWhy.push("BLOCK: GBPJPY Friday")
+        else if lvSym == "GBPCAD" or lvSym == "GBPNZD"
+            int lvHr = hour(time_close, "America/Los_Angeles")
+            if (lvHr >= 5 and lvHr <= 13) or dayofweek(time_close, "America/Los_Angeles") == dayofweek.friday
+                lvWhy.push("BLOCK: GBP NY/Fri")
+        else if lvSym == "USDJPY"
+            // v70: Mon-Thu only (America/Los_Angeles). Sunday=1 ... Thursday=5, Friday=6.
+            int lvDowU = dayofweek(time_close, "America/Los_Angeles")  // v82: renamed (was shadowing global lvDow)
+            if lvDowU < dayofweek.monday or lvDowU > dayofweek.thursday
+                lvWhy.push("BLOCK: USDJPY not Mon-Thu")
+        else if (lvSym == "EURJPY" or lvSym == "AUDJPY") and not lvOvr
+            int lvDowE = dayofweek(time_close, "America/Los_Angeles")
+            if lvDowE < dayofweek.monday or lvDowE > dayofweek.thursday
+                lvWhy.push(lvSym == "AUDJPY" ? "BLOCK: AUDJPY not Mon-Thu" : "BLOCK: EURJPY not Mon-Thu")
+        else if lvSym == "GBPUSD" and not lvOvr
+            int lvDowG = dayofweek(time_close, "America/Los_Angeles")
+            if lvDowG < dayofweek.tuesday or lvDowG > dayofweek.thursday
+                lvWhy.push("BLOCK: GBPUSD not Tue-Thu")
+        else if lvSym == "GBPAUD"
+            int lvDowA = dayofweek(time_close, "America/Los_Angeles")
+            int lvHrNy = hour(time_close, "America/New_York")
+            bool lvLonNy = (lvHrNy >= 3 and lvHrNy < 17)
+            if lvDowA < dayofweek.monday or lvDowA > dayofweek.thursday or not lvLonNy
+                lvWhy.push("BLOCK: GBPAUD Lon+NY Mon-Thu")
+        else if lvSym == "XAGUSD"
+            int lvHrX = hour(time_close, "America/New_York")
+            if not (lvHrX >= 3 and lvHrX < 17)
+                lvWhy.push("BLOCK: XAG not Lon+NY")
+        else if lvSym == "CADJPY"
+            int lvDowC = dayofweek(time_close, "America/Los_Angeles")
+            if lvDowC < dayofweek.tuesday or lvDowC > dayofweek.thursday
+                lvWhy.push("BLOCK: CADJPY not Tue-Thu")
+        else if lvPrescan == "none"
+            lvWhy.push("BLOCK: prescan none")
+        else if lvPrescan == "buy" and not lvBuy
+            lvWhy.push("BLOCK: prescan buy-only")
+        else if lvPrescan == "sell" and lvBuy
+            lvWhy.push("BLOCK: prescan sell-only")
+    // v16.0 LATE_ENTRY_GUARD: at the signal bar the live price is this close; past the line => STALE
+    if lvWhy.size() == 0 and not na(lvNep) and ((lvBuy and lvEnt > lvNep) or (not lvBuy and lvEnt < lvNep))
+        lvWhy.push("BLOCK: STALE past no-entry line (room<" + str.tostring(lvRmG) + "R, v16)")
+    bool lvQual = lvWhy.size() == 0
+    // v71: GBPJPY uses the full prior-week (else 2R) TP; 75% flatten removed.
+    string lvSoft = ""
+    if not na(lvMid) and (lvBuy ? not (lvEnt > lvMid) : not (lvEnt < lvMid)) and lvSym != "XAUUSD"
+        lvSoft := "log: vs midnight"
+    if lvSym == "AUDCHF"
+        lvSoft := (lvSoft == "" ? "" : lvSoft + " ") + "AUDCHF fade = log only, never qualifies"
+    // v73: AUDJPY 1H no longer arms BE at +0.75R (book replaced).
+    string lvLvls = "E " + lvFmt(lvEnt) + "  SL " + lvFmt(lvStp) + "  TP " + lvFmt(lvTgt) + "  R " + (na(lvRoom) ? "n/a" : str.tostring(lvRoom, "#.##")) + (na(lvNep) ? "" : "\nno entry past " + lvFmt(lvNep))
+    if lvOvr
+        lvSoft := (lvSoft == "" ? "" : lvSoft + " ") + "v12 15m SELL override (untested), 1H floor on (v20)"
+    string lvTip = (lvQual ? "Qualifies under live_scan " + lvVer : array.join(lvWhy, ", ")) + "\nrisk " + lvFmt(lvRisk) + (lvFloor.contains(lvSym) ? "  floor " + str.tostring(lvFloor.get(lvSym)) : "") + (lvSoft != "" ? "\n" + lvSoft : "") + (lvByp ? "\nv2.21 MINSTOP bypass applied" : "") + (lvExec ? "\nG: EXECUTE_MODE on (1H floor off)" : "")
+    string lvFirst = lvQual ? "" : lvWhy.get(0)
+    string lvTxt = lvQual ? "QUAL " + lvVer + (lvOvr ? " 15m OVR " : " ") + (lvBuy ? "BUY" : "SELL") + "\n" + lvLvls : lvFirst + "\n" + (lvBuy ? "buy " : "sell ") + lvLvls
+    lvMark(lvQual, lvBuy, lvFirst, lvTip, lvTxt, lvEnt, lvStp, lvTgt, lvByp, lvSoft)
+    lvNByp.set(0, lvNByp.get(0) + (lvByp ? 1 : 0))
+    lvNSoft.set(0, lvNSoft.get(0) + (lvSoft != "" ? 1 : 0))
+    lvNOvr.set(0, lvNOvr.get(0) + (lvOvr ? 1 : 0))
+    if lvQual and not na(lvNep)
+        lvLine(bar_index, lvNep, color.new(lvGCol, 0), line.style_dashed)
+    if lvQual
+        lvQualBuy := lvBuy
+        lvQualSell := not lvBuy
+
+// ---- EURUSD 4H and 2H books (1H chart only). Floor always on, no 4H-trend / prescan block.
+lvHtfOne(string tfName, bool isNew, bool birth, int dir, float p3, float minRoom, bool allowed, float fl, bool logOnly) =>
+    bool qBuy = false
+    bool qSell = false
+    if lvOn and lvHtfOn and lvIs1H and allowed and barstate.isconfirmed and isNew and birth and dir != 0 and not na(p3)
+        bool buy = dir == 1
+        float sg = buy ? 1.0 : -1.0
+        float ent = open
+        float stp = p3
+        float risk = sg * (ent - stp)
+        array<string> why = array.new<string>()
+        if not (risk > 0)
+            why.push("BLOCK: " + tfName + " price through p3")
+        else if not na(fl) and risk < fl
+            why.push("BLOCK: " + tfName + " stop floor")
+        float tgt = na
+        float room = na
+        if why.size() == 0
+            tgt := lvPwTgt(buy, ent, sg, risk)
+            room := sg * (tgt - ent) / risk
+            if na(room) or room < minRoom
+                why.push("BLOCK: " + tfName + " room<" + str.tostring(minRoom, "#.#") + "R")
+        // v15.0 REPLAY_AUDIT: EURUSD 2H+4H book log-only
+        if why.size() == 0 and logOnly
+            why.push("BLOCK: log-only " + lvSym + " " + tfName + " book (v15 audit)")
+        // v11.1 REWIND_FIX: XAU 2H skips when the 2H signal bar closes on a PT Friday (= open time of this new 2H bar)
+        if why.size() == 0 and lvSym == "XAUUSD" and tfName == "2H" and dayofweek(time, "America/Los_Angeles") == dayofweek.friday
+            why.push("BLOCK: XAU 2H PT-Friday")
+        // v16.0 late-entry line: room min max(1R, book min); at the fill bar this equals the room check
+        float rmG = math.max(1.0, minRoom)
+        float nep = (risk > 0 and not na(tgt)) ? lvNepR((tgt + rmG * stp) / (1.0 + rmG)) : na
+        if why.size() == 0 and not na(nep) and ((buy and ent > nep) or (not buy and ent < nep))
+            why.push("BLOCK: STALE past no-entry line (v16)")
+        bool qual = why.size() == 0
+        string lvls = "E " + lvFmt(ent) + "  SL " + lvFmt(stp) + "  TP " + lvFmt(tgt) + "  R " + (na(room) ? "n/a" : str.tostring(room, "#.##")) + (na(nep) ? "" : "\nno entry past " + lvFmt(nep))
+        string first = qual ? "" : why.get(0)
+        string tip = (qual ? "Qualifies " + lvVer + " " + tfName + " book" : array.join(why, ", ")) + "\nG: " + lvSym + " " + tfName + " P3, next " + tfName + " open, floor on, no 4H-trend/prescan"
+        if lvSym == "XAUUSD" and tfName == "2H"
+            tip := tip + "\nG: v11.1 XAU 2H: TP prior-week else 2R, room>=2.0R, PT-Friday skip, floor 6.0 (v75 trail removed)."
+        string txt = qual ? "QUAL " + lvVer + " " + tfName + " " + (buy ? "BUY" : "SELL") + "\n" + lvls : first + "\n" + (buy ? "buy " : "sell ") + lvls
+        lvMark(qual, buy, first, tip, txt, ent, stp, tgt, false, lvSym + " " + tfName + " book")
+        if qual and not na(nep)
+            lvLine(bar_index, nep, color.new(lvGCol, 0), line.style_dashed)
+        if qual
+            lvNHtf.set(0, lvNHtf.get(0) + (1))
+            qBuy := buy
+            qSell := not buy
+    [qBuy, qSell]
+
+lvH4Ok = lvSym == "EURUSD" or lvSym == "AUDJPY"
+lvH2Ok = lvSym == "EURUSD" or lvSym == "XAUUSD" or lvSym == "GBPCAD"
+lvH2Room = lvSym == "EURUSD" ? 1.5 : lvSym == "XAUUSD" ? 2.0 : 1.0  // v82: scanner H2_BOOK (v11.1 XAU 2.0)
+lvH4Fl = lvSym == "AUDJPY" ? 0.36 : (lvFloor.contains(lvSym) ? lvFloor.get(lvSym) : na)
+lvH2Fl = lvSym == "XAUUSD" ? 6.0 : (lvFloor.contains(lvSym) ? lvFloor.get(lvSym) : na)
+[lvQ4B, lvQ4S] = lvHtfOne("4H", lvNew4, lvH4Birth, lvH4Dir, lvH4P3, 1.0, lvH4Ok, lvH4Fl, lvSym == "EURUSD")
+[lvQ2B, lvQ2S] = lvHtfOne("2H", lvNew2, lvH2Birth, lvH2Dir, lvH2P3, lvH2Room, lvH2Ok, lvH2Fl, lvSym == "EURUSD")
+if lvQ4B or lvQ2B
+    lvQualBuy := true
+if lvQ4S or lvQ2S
+    lvQualSell := true
+
+alertcondition(lvQualBuy, "QUAL v20.0 BUY", "Points Boxes v82: P3 BUY qualifies under live_scan v20.0 rules (1H, 2H/4H book)")
+alertcondition(lvQualSell, "QUAL v20.0 SELL", "Points Boxes v82: P3 SELL qualifies under live_scan v20.0 rules (1H, 2H/4H book, or v12 15m override)")
+
+// ---- rules table, top right
+lvTbPosV = lvTblPos == "top_left" ? position.top_left : lvTblPos == "top_right" ? position.top_right : lvTblPos == "bottom_right" ? position.bottom_right : lvTblPos == "middle_left" ? position.middle_left : position.bottom_left
+var table lvTb = table.new(lvTbPosV, 2, 17, bgcolor=color.new(#131722, 15), border_color=color.new(#5d606b, 60), border_width=1, frame_color=color.new(#5d606b, 40), frame_width=1)
+if lvTblOn and barstate.islast
+    color lvW1 = color.white
+    lvTb.cell(0, 0, "PB v90  live " + lvVer, text_color=lvW1, text_size=size.small)
+    lvTb.cell(1, 0, lvSym + (lvIs1H ? "  1H" : lvIsLtf ? "  15m/30m OPEN, 14 slices cut + hours 11,14-18 NY cut (v23.2)" : "  NOT 1H"), text_color=lvIs1H ? lvW1 : lvGCol, text_size=size.small)
+    lvTb.cell(0, 1, "P3 market, SL=p3", text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(1, 1, lvIsIdx ? "TP 1.5R (index)" : "TP prior-week H/L else 2R", text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(0, 2, "Qualified", text_color=lvQCol, text_size=size.small)
+    lvTb.cell(1, 2, str.tostring(lvNQ.get(0)) + "  (" + str.tostring(lvNQB.get(0)) + " buy / " + str.tostring(lvNQS.get(0)) + " sell)", text_color=lvQCol, text_size=size.small)
+    lvTb.cell(0, 3, "Blocked", text_color=lvW1, text_size=size.small)
+    lvTb.cell(1, 3, str.tostring(lvNB.get(0)), text_color=lvW1, text_size=size.small)
+    lvTb.cell(0, 4, "floor " + (lvFloor.contains(lvSym) ? str.tostring(lvFloor.get(lvSym)) : "none") + " on (v22.1 always)", text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(1, 4, str.tostring(lvNStop.get(0)), text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(0, 5, "room / CT 4H / GBP NY-Fri", text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(1, 5, str.tostring(lvNRoom.get(0)) + " / " + str.tostring(lvNCt.get(0)) + " / " + str.tostring(lvNGbp.get(0)), text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(0, 6, "AUDUSD PD/ATR / XAU Midnight", text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(1, 6, str.tostring(lvNAud.get(0)) + " / " + str.tostring(lvNMid.get(0)), text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(0, 7, "whitelist " + (lvOnWL ? "ON" : "OFF for " + lvSym), text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(1, 7, str.tostring(lvNWl.get(0)), text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(0, 8, "XAU low-vol " + (lvVolOn ? "on" : "off") + " / index / LTF", text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(1, 8, str.tostring(lvNVol.get(0)) + " / " + str.tostring(lvNIdx.get(0)) + " / " + str.tostring(lvNLtf.get(0)), text_color=lvW1, text_size=size.tiny)
+    lvTb.cell(0, 9, "G: HTF XAU 2H r2 / GBPCAD 2H / AUDJPY 4H; EURUSD 2H+4H log-only " + (lvHtfOn ? "on" : "off"), text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(1, 9, "G: HTF quals " + str.tostring(lvNHtf.get(0)), text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(0, 10, "G: prescan input=" + lvPrescan + " (none is hard)", text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(1, 10, "G: prescan blocks " + str.tostring(lvNPre.get(0)) + " / mid tags " + str.tostring(lvNSoft.get(0)), text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(0, 11, "G: v2.21 MINSTOP bypass " + (lvBypass ? "on" : "off"), text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(1, 11, "G: used " + str.tostring(lvNByp.get(0)), text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(0, 12, "G: 15m/30m OPEN (LTF block off, Ever 09:17); v12 15m ovr sells log-only", text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(1, 12, "G: AUDCHF fade log-only, not on WL", text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(0, 13, "G: CT 4H on XAU/XAG/GBP trio", text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(1, 13, "G: XAU floor 10x=3.0 (v2.52)", text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(0, 14, "G: counts = blocked by first rule, loaded history", text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(1, 14, "G: not ported: held-symbol, live room recheck, v55 alive", text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(0, 15, "G: 1H log-only: EURUSD EURJPY GBPAUD GBPJPY USDJPY AUDJPY CADJPY USDCAD EURAUD NZDJPY CHFJPY + EURCHF/NZDCHF buys (v22.2)", text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(1, 15, "G: use 1H chart (15m for the override)", text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(0, 16, "G: v23.2 cuts: LTF_HOUR_CUT, ATR_STOP<1.0 (EURNZD/GBPNZD/NZDUSD 1H), NZDUSD1H_TIME = scanner", text_color=lvGCol, text_size=size.tiny)
+    lvTb.cell(1, 16, str.tostring(lvNLog.get(0)) + " / " + str.tostring(lvNLate.get(0)) + " / " + str.tostring(lvNOvr.get(0)), text_color=lvGCol, text_size=size.tiny)
