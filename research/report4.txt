@@ -1,0 +1,58 @@
+A. CLOCK-TRIGGERED RULES, every pair, every day (entry and exit at fixed New York hours)
+     rule (New York time)                                       |      TRAIN  n  win  avg  t |                   VALIDATE |                       TEST
+     midnight-open bias: at 03:00 go WITH price vs 00:00 open, out 12:00 |  9708  46.5% -0.034 t -3.4 |  4741  47.2% -0.017 t -1.3 |  5425  45.7% -0.045 t -2.9
+     midnight-open bias: at 03:00 go AGAINST it, out 12:00      |  9708  48.0% -0.022 t -2.2 |  4741  46.0% -0.046 t -3.4 |  5425  47.0% -0.019 t -1.3
+     midnight-open bias: at 08:00 go WITH price vs 00:00 open, out 16:00 |  9725  46.1% -0.033 t -3.7 |  4739  45.2% -0.029 t -2.3 |  5493  46.5% -0.017 t -1.2
+     midnight-open bias: at 08:00 go AGAINST it, out 16:00      |  9725  47.8% -0.023 t -2.7 |  4739  47.2% -0.035 t -2.8 |  5493  45.1% -0.048 t -3.6
+     London move >0.5 ATRd (03-08): FADE it at 08:00, out 16:00 |   916  52.6% +0.001 t +0.0 |   443  48.8% -0.027 t -0.6 |   471  42.7% -0.099 t -1.6
+     London move >0.5 ATRd (03-08): FOLLOW it at 08:00, out 16:00 |   916  43.4% -0.057 t -1.9 |   443  44.7% -0.035 t -0.8 |   471  50.7% +0.033 t +0.5
+     Asia range (19-02) broken on a 02-05 hourly close: FOLLOW, out 12:00 |  6060  47.4% -0.029 t -2.5 |  3014  45.1% -0.037 t -2.3 |  3487  48.1% -0.026 t -1.6
+     Asia range (19-02) broken on a 02-05 hourly close: FADE, out 12:00 |  6060  46.9% -0.027 t -2.3 |  3014  48.7% -0.026 t -1.6 |  3487  44.7% -0.039 t -2.4
+     prev-day high/low swept & closed back, London 03-07: REVERSE, out 16:00 |  3978  47.8% -0.029 t -2.3 |  1973  48.0% -0.026 t -1.5 |  2191  44.6% -0.041 t -2.4
+     prev-day high/low swept & closed back, NY 08-11: REVERSE, out 16:00 |  3962  45.7% -0.033 t -4.5 |  2016  45.4% -0.023 t -2.2 |  2214  42.3% -0.049 t -4.9
+     prev-day high/low broken on an hourly CLOSE 03-11: FOLLOW, out 16:00 |  6277  47.1% -0.026 t -2.4 |  3156  44.6% -0.036 t -2.4 |  3539  48.1% -0.012 t -0.8
+     sell the BASE currency during its own business hours (known anomaly) |  9126  44.7% -0.039 t -4.4 |  4483  43.7% -0.049 t -4.3 |  5144  43.3% -0.039 t -3.2
+
+B. HOUR-OF-DAY DRIFT by currency (basket of its 7 pairs, gross, in ATRd x100). Stable sign in all three periods = a clock edge.
+currency-hours with the same sign in all three periods: 68 of 192 (chance alone gives ~48). With |t| > 3: 21
+cur  NY hour  train  valid  test  t_all
+CHF       18  -2.41  -4.43 -5.49 -17.86
+EUR       16  -2.09  -3.40 -4.15 -16.82
+GBP       16  -1.25  -3.20 -2.82 -13.01
+JPY       18  -1.57  -2.54 -4.02  -9.70
+USD       16  -1.47  -1.80 -1.41  -8.01
+AUD       16  -0.98  -2.12 -2.24  -7.84
+CAD       18  -1.08  -1.39 -1.22  -6.64
+NZD       17  -0.97  -0.63 -0.92  -4.74
+JPY       15  -0.71  -1.12 -1.52  -4.27
+USD       17  -0.35  -0.50 -0.16  -3.61
+EUR        7  -0.73  -1.08 -1.04  -3.36
+GBP       19   0.27   0.03  1.10   3.11
+USD       18   0.89   0.73  1.01   4.41
+CAD       16   1.35   1.50  1.17   4.86
+AUD       18   0.79   2.28  1.93   6.82
+JPY       17   0.97   1.22  1.35   7.38
+JPY       16   1.25   2.61  4.61   7.42
+EUR       17   0.94   1.24  0.43   7.74
+GBP       18   1.23   1.95  3.00  13.13
+EUR       18   1.57   3.20  3.88  17.30
+CHF       16   3.18   6.43  5.25  19.52
+typical one-way cost for comparison: about 5-10 (x100 ATRd) per trade on a single pair
+
+C. CURRENCY STRENGTH (8 currencies ranked; trade strongest vs weakest as ONE pair). Daily data, TRAIN<2016 | VALID 2016-20 | TEST 2021-26
+     rule (return in units of the pair volatility over the hold) |      TRAIN  n  win  avg  t |                   VALIDATE |                       TEST
+     FOLLOW strength: rank on 1d, hold 1d                       |  2452  47.0% -0.043 t -2.0 |  1305  47.9% -0.060 t -2.2 |  1537  47.7% -0.074 t -2.7
+     FADE strength: rank on 1d, hold 1d                         |  2452  49.8% -0.016 t -0.8 |  1305  49.3% -0.016 t -0.6 |  1537  48.0% -0.013 t -0.5
+     FOLLOW strength: rank on 5d, hold 5d                       |   489  48.5% -0.012 t -0.2 |   261  48.7% -0.099 t -1.7 |   306  50.7% -0.021 t -0.4
+     FADE strength: rank on 5d, hold 5d                         |   489  49.9% -0.014 t -0.3 |   261  49.4% +0.066 t +1.1 |   306  48.0% -0.017 t -0.3
+     FOLLOW strength: rank on 20d, hold 5d                      |   483  45.3% -0.070 t -1.5 |   261  46.0% -0.020 t -0.3 |   306  42.8% -0.139 t -2.2
+     FADE strength: rank on 20d, hold 5d                        |   483  53.4% +0.044 t +0.9 |   261  50.6% -0.017 t -0.3 |   306  54.6% +0.101 t +1.6
+     FOLLOW strength: rank on 60d, hold 20d                     |   117  53.0% +0.121 t +1.1 |    65  40.0% -0.164 t -1.3 |    76  51.3% -0.088 t -0.7
+     FADE strength: rank on 60d, hold 20d                       |   117  47.0% -0.133 t -1.2 |    65  58.5% +0.148 t +1.2 |    76  47.4% +0.069 t +0.6
+     FOLLOW strength: rank on 250d, hold 20d                    |    98  48.0% +0.043 t +0.4 |    66  43.9% -0.088 t -0.6 |    75  54.7% -0.065 t -0.4
+     FADE strength: rank on 250d, hold 20d                      |    98  52.0% -0.055 t -0.6 |    66  51.5% +0.071 t +0.5 |    75  45.3% +0.047 t +0.3
+
+D. INTRADAY STRENGTH: rank the 8 currencies 00:00->08:00 NY, trade strongest vs weakest 08:00->16:00 (1h data)
+     rule (New York time)                                       |      TRAIN  n  win  avg  t |                   VALIDATE |                       TEST
+     FOLLOW the morning's strongest-vs-weakest currency, 08:00-16:00 |   339  46.9% -0.058 t -2.3 |   166  45.8% -0.038 t -1.0 |   197  55.8% +0.040 t +1.2
+     FADE the morning's strongest-vs-weakest currency, 08:00-16:00 |   339  48.4% +0.006 t +0.2 |   166  48.8% -0.019 t -0.5 |   197  38.1% -0.101 t -2.9

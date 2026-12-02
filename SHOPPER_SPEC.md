@@ -132,3 +132,21 @@ python3 research/tradelog_diag.py FundingPips_Trade_Log.xlsx
 > `backtest` on your own daily data for ES/NQ/YM/RTY (CSV columns t,o,h,l,c via `--data`), and tell me whether you
 > reproduce the three-period table. Then propose at most two additional list items, each with a stated hypothesis,
 > fixed parameters chosen before testing, and a train / validation / untouched-test result net of costs.
+
+## 8. Addendum: timing-first and currency-strength tests (research/lab3.py, report4.txt)
+All 28 FX pairs, New York clock, 1h data (2.8 years) and daily data for strength; returns in units of the pair's average daily range, net of costs.
+
+| Family | Rules tested | Result in train / validation / test |
+|---|---|---|
+| New York midnight-open bias | with it or against it, entered 03:00 or 08:00 | all four negative in all periods (−0.02 to −0.05) |
+| London move into New York | fade or follow a move > 0.5 daily ranges | no version positive in both train and validation |
+| Asia range break at London | follow or fade | both negative in all periods |
+| Previous-day high/low | sweep-and-reverse (London, NY), close-break follow | all negative in all periods |
+| Currency sold in its own business hours | published anomaly | negative in all periods after costs |
+| Currency strength, strongest vs weakest | follow or fade, 1 to 250-day ranking, 1 to 20-day hold | none positive in both train and validation |
+| Intraday strength, morning rank traded 08:00–16:00 | follow or fade | none positive in both train and validation |
+
+Following and fading the same trigger both lose by about the cost of the trade (roughly 0.03 daily ranges), so the gross
+edge of these clock and pattern triggers is about zero. Hour-of-day drift by currency shows large, stable effects only at
+16:00–18:00 New York, the daily rollover; outside it the largest stable drift is about 1/100 of a daily range per hour
+against a cost of 5–10/100, so it is not tradable. The rollover effect is most likely quote-spread widening in the data.
