@@ -1,0 +1,136 @@
+==============================================================================================================
+PART 1 - WHY THE WIN RATE IS LOW  (all history, all 62 instruments, net of 1x spread+commission)
+==============================================================================================================
+
+1a. The no-edge control (RANDOM coin-flip entries, 1.5 ATR stop). Win rate is set by the target, not by the entry:
+  target  breakeven win%  RANDOM win%  RANDOM avgR net
+    0.5R            66.7         66.5           -0.088
+      1R            50.0         49.4           -0.097
+    1.5R            40.0         39.0           -0.105
+      2R            33.3         31.7           -0.111
+      3R            25.0         22.2           -0.120
+
+1b. Your live line lane as coded (BASE40 = 6-close base, limit at edge, stop >= 40x spread, D+4H trend both agree), by timeframe:
+   tf  cls      n hit 0.5R  hit 1R hit 1.5R  hit 2R  hit 3R  avgR@2R  avgR@1R flat1340@2R  costR  bars
+  15m  FUT   1841     63.9    42.6     29.5    21.3    12.3    0.108    0.068       0.061  0.036   129
+  15m   FX   2501     61.4    32.9     17.1     9.0     2.6    0.031    0.034       0.008  0.034   192
+   1d  FUT   1957     58.5    45.4     37.5    30.3    21.8   -0.049   -0.098      -0.049  0.030     7
+   1d   FX   1863     58.9    46.9     37.1    31.9    22.0   -0.068   -0.097      -0.068  0.026     5
+   1h  FUT   6066     63.0    45.1     33.0    24.1    14.3   -0.036   -0.040      -0.036  0.035    39
+   1h   FX   8322     64.4    41.4     27.4    19.0     9.3   -0.034   -0.034      -0.024  0.034    81
+  30m  FUT   1001     70.0    53.2     41.4    29.8    17.9    0.193    0.134       0.116  0.035    69
+  30m   FX   1317     69.8    45.8     32.6    22.1     9.9    0.097    0.070       0.028  0.034   185
+  45m  FUT    642     68.8    49.7     38.2    27.1    15.3    0.128    0.074       0.083  0.035    44
+  45m   FX    924     69.9    47.4     34.1    24.0    12.3    0.125    0.087       0.024  0.034   113
+   4h  FUT   1281     64.4    47.9     37.0    28.7    18.7   -0.022   -0.041      -0.022  0.033    13
+   4h   FX   1914     67.1    46.4     32.9    23.4    13.3   -0.056   -0.036      -0.056  0.034    25
+   5m  FUT   5132     55.1    32.8     21.9    14.9     9.0    0.006    0.005       0.001  0.036   288
+   5m   FX   6668     49.7    20.2      8.3     3.6     1.2   -0.003    0.009      -0.001  0.034   288
+  ALL: n=41429 hit2R=18.5% (breakeven 33.3% + cost) avgR@2R=-0.001; same lane WITHOUT the trend filter: hit2R=18.1% avgR=-0.025
+
+1c. Every archetype, no filters: hit-rate ladder (% of trades that reach +xR before -1R) vs what a coin flip gets:
+     arch       n hit 0.5R   hit 1R hit 1.5R   hit 2R   hit 3R avgR@0.5   avgR@1 avgR@1.5   avgR@2   avgR@3
+     BASE   47056     61.3     49.5     40.5     34.1     25.6   -0.180   -0.111   -0.090   -0.079   -0.070
+   BASE40  133044     59.7     37.7     25.6     18.1     10.1   -0.033   -0.029   -0.025   -0.025   -0.026
+    SWEEP   63304     58.1     45.4     36.6     30.5     22.5   -0.224   -0.188   -0.176   -0.170   -0.166
+     ASIA   17807     62.0     47.1     37.4     30.6     22.6   -0.175   -0.163   -0.166   -0.181   -0.183
+ BREAKOUT  103994     64.8     48.0     37.4     30.0     20.1   -0.101   -0.109   -0.115   -0.120   -0.118
+   RANDOM  304164     66.5     49.4     39.0     31.7     22.2   -0.088   -0.097   -0.105   -0.111   -0.120
+ coinflip             66.7     50.0     40.0     33.3     25.0
+
+1d. Cost drag: avg cost per trade in R by stop size (all non-random setups)
+  stop    <10x spread: n=  46698 costR=0.166 avgR@2R gross=-0.075 net=-0.241
+  stop  10-20x spread: n=  76736 costR=0.102 avgR@2R gross=-0.050 net=-0.152
+  stop  20-40x spread: n=  91620 costR=0.045 avgR@2R gross=-0.016 net=-0.061
+  stop  40-80x spread: n= 121751 costR=0.032 avgR@2R gross=+0.002 net=-0.030
+  stop    >80x spread: n=  28400 costR=0.011 avgR@2R gross=-0.034 net=-0.045
+
+1e. Session-flat (13:40 PT force close) vs letting the trade run, intraday setups at 2R: avgR net
+       ASIA: run to SL/TP -0.181   with 13:40 PT flat -0.176   (n=17807)
+       BASE: run to SL/TP -0.081   with 13:40 PT flat -0.082   (n=36608)
+     BASE40: run to SL/TP -0.021   with 13:40 PT flat -0.021   (n=121050)
+   BREAKOUT: run to SL/TP -0.135   with 13:40 PT flat -0.133   (n=86643)
+      SWEEP: run to SL/TP -0.183   with 13:40 PT flat -0.175   (n=46489)
+
+1f. Each yes/no condition on its own (train+validate periods only, all non-random setups, exit 1.5R): avgR net when bit=1 vs bit=0
+  bit0       trendA: 1 -> -0.098 (n=127987, win 40.5%)   0 -> -0.094 (n=132054, win 40.5%)
+  bit1       trendB: 1 -> -0.098 (n=138674, win 40.4%)   0 -> -0.093 (n=121367, win 40.6%)
+  bit2      session: 1 -> -0.105 (n=172742, win 39.7%)   0 -> -0.078 (n=87299, win 42.0%)
+  bit3        quiet: 1 -> -0.092 (n=149273, win 40.7%)   0 -> -0.101 (n=110768, win 40.2%)
+  bit4     location: 1 -> -0.083 (n=71872, win 41.1%)   0 -> -0.100 (n=188169, win 40.3%)
+  bit5        cheap: 1 -> -0.046 (n=152842, win 42.0%)   0 -> -0.166 (n=107199, win 38.3%)
+  bit6     momentum: 1 -> -0.090 (n=183776, win 40.7%)   0 -> -0.110 (n=76265, win 40.0%)
+  bit7         room: 1 -> -0.128 (n=86084, win 38.7%)   0 -> -0.080 (n=173957, win 41.4%)
+  bit8  strongclose: 1 -> -0.089 (n=181418, win 40.7%)   0 -> -0.111 (n=78623, win 39.9%)
+
+==============================================================================================================
+PART 2 - BINARY-CODE SEARCH  (required-bits mask chosen on TRAIN, cell kept only if VALIDATE > 0, TEST is untouched)
+==============================================================================================================
+
+cells searched: 55 (archetype x timeframe x class); best mask found on train in every one. Kept after validation: 20
+
+KEPT cells, with their untouched TEST result:
+    arch  tf cls exit      code                             need  n_tr  win_tr  avg_tr  t_tr  n_va  avg_va  n_te  win_te  avg_te   t_te  avg_te_2xcost
+    ASIA  1h FUT   R2 000101010               trendB+quiet+cheap   151  41.722   0.216 1.803    84   0.179   228  28.509  -0.195 -2.357         -0.226
+    ASIA  1h  FX   R1 000100010                     trendB+cheap   156  59.615   0.152 1.519    36   0.089    46  41.304  -0.211 -1.504         -0.249
+    ASIA 30m FUT R1.5 010001010                trendB+quiet+room    62  46.774   0.072 0.258    37   0.271    36  50.000   0.146  0.660          0.042
+    BASE  1d FUT   R2 010110001       trendA+location+cheap+room   191  39.791   0.149 1.217    51   0.029    84  29.762  -0.154 -0.962         -0.180
+    BASE 30m FUT   R3 011001000              quiet+momentum+room    71  38.028   0.414 1.794    80   0.097    85  29.412   0.026  0.116         -0.077
+    BASE 45m FUT   R3 100001010         trendB+quiet+strongclose    66  39.394   0.468 1.947    57   0.164    70  40.000   0.449  1.439          0.349
+    BASE  4h FUT R1.5 001010000                location+momentum   161  49.068   0.153 1.199   127   0.036   135  38.519  -0.103 -0.932         -0.169
+    BASE  4h  FX   R3 100001011  trendA+trendB+quiet+strongclose   247  33.603   0.262 1.875   163   0.038   179  22.346  -0.223 -1.801         -0.326
+  BASE40 15m FUT   R1 001010101 trendA+session+location+momentum    60  65.000   0.283 2.302    46   0.005    50  48.000  -0.072 -0.473         -0.108
+  BASE40 30m FUT R1.5 000001111      trendA+trendB+session+quiet    78  58.974   0.313 2.383   104   0.171    84  54.762   0.265  1.791          0.230
+  BASE40 30m  FX R0.5 001001000                   quiet+momentum   906  72.296   0.077 3.482   458   0.019   609  64.039  -0.014 -0.286         -0.048
+  BASE40 45m FUT R1.5 110010000        location+room+strongclose    68  54.412   0.332 1.995    55   0.004    67  37.313  -0.105 -0.583         -0.138
+  BASE40  4h FUT   R2 101010000    location+momentum+strongclose   217  42.396   0.149 1.328   161   0.079   158  37.342  -0.027 -0.210         -0.061
+  BASE40  4h  FX   R1 000011001            trendA+quiet+location   213  59.155   0.149 1.946   104   0.148   127  61.417   0.163  1.681          0.129
+  BASE40  5m FUT   R3 110000000                 room+strongclose   189  34.921   0.315 3.041   225   0.061   252  25.794  -0.083 -0.968         -0.118
+BREAKOUT  1d FUT   R3 000100010                     trendB+cheap  3314  35.003   0.052 1.370  1254   0.100  1580  33.418  -0.005 -0.111         -0.021
+BREAKOUT  4h  FX R1.5 010000000                             room   165  50.303   0.185 1.614   109   0.219   109  51.376   0.233  1.503          0.198
+BREAKOUT  5m FUT   R3 100101001   trendA+quiet+cheap+strongclose    68  45.588   0.783 3.216    98   0.106   145  20.690  -0.216 -0.993         -0.248
+   SWEEP 30m FUT R0.5 100000101       trendA+session+strongclose    62  87.097   0.221 2.958    58   0.032    55  58.182  -0.210 -1.511         -0.292
+   SWEEP  4h  FX R1.5 010110000              location+cheap+room   211  47.393   0.145 1.699    64   0.150    73  45.205   0.083  0.568          0.048
+
+REJECTED at validation (shown for honesty - their test numbers):
+    arch  tf cls   exit      code                               need  n_tr  win_tr  avg_tr  t_tr  n_va  avg_va  n_te  win_te  avg_te   t_te  avg_te_2xcost
+    BASE 15m FUT     R3 101000000               momentum+strongclose   275  34.182   0.249 3.661   239  -0.076   235  34.043   0.191  1.180          0.090
+    BASE 15m  FX   R0.5 001000101            trendA+session+momentum    73  82.192   0.070 1.085    49  -0.058    55  65.455  -0.181 -1.522         -0.344
+    BASE  1d  FX     R3 110000011     trendA+trendB+room+strongclose   216  30.556   0.115 0.844    95  -0.254   106  23.585  -0.179 -1.179         -0.220
+    BASE  1h FUT     R3 000010001                    trendA+location   313  31.310   0.144 1.439   222  -0.066   284  24.296  -0.148 -1.249         -0.237
+    BASE  1h  FX   R1.5 100100000                  cheap+strongclose   160  47.500   0.146 1.580    23  -0.175    17  47.059   0.131  0.409          0.086
+    BASE 30m  FX   R1.5 000000111              trendA+trendB+session    65  53.846   0.193 1.486    58  -0.289    50  46.000  -0.004 -0.021         -0.156
+    BASE 45m  FX     R3 011001000                quiet+momentum+room    76  39.474   0.435 1.690    50  -0.269    56  42.857   0.555  1.829          0.395
+    BASE  5m FUT Rflat2 101001010  trendB+quiet+momentum+strongclose    88  54.545   0.400 3.511   101  -0.191   140  39.286   0.045  0.391         -0.058
+    BASE  5m  FX   R1.5 000000110                     trendB+session    60  61.667   0.370 3.019    37  -0.151    36  36.111  -0.273 -1.197         -0.449
+  BASE40 15m  FX   R0.5 000011101      trendA+session+quiet+location   111  71.171   0.185 3.372    70  -0.007    66  66.667   0.074  0.627          0.041
+  BASE40  1d FUT     R2 010011001         trendA+quiet+location+room   198  42.424   0.212 1.686    82  -0.116    76  36.842   0.040  0.220          0.013
+  BASE40  1d  FX     R3 110000011     trendA+trendB+room+strongclose   217  29.493   0.080 0.584    91  -0.204    96  22.917  -0.206 -1.206         -0.236
+  BASE40  1h FUT   R0.5 001010110   trendB+session+location+momentum   166  73.494   0.066 1.369   129  -0.026   123  61.789  -0.105 -1.579         -0.140
+  BASE40  1h  FX     R1 101001000         quiet+momentum+strongclose  4251  53.470   0.033 1.479  2170  -0.054  2417  49.731  -0.037 -1.332         -0.071
+  BASE40 45m  FX   R0.5 001010000                  location+momentum   182  79.121   0.162 3.228   105  -0.059   154  54.545  -0.138 -2.129         -0.172
+  BASE40  5m  FX   R0.5 000011101      trendA+session+quiet+location   259  68.340   0.125 2.748   150  -0.021   142  69.718   0.159  2.235          0.126
+BREAKOUT 15m FUT     R1 000101001                 trendA+quiet+cheap    91  61.538   0.196 2.424   104  -0.031   108  52.778   0.038  0.322          0.012
+BREAKOUT 15m  FX   R1.5 000010000                           location   163  47.239   0.036 0.330    98  -0.128   113  37.168  -0.187 -1.321         -0.309
+BREAKOUT  1d  FX     R3 101000011 trendA+trendB+momentum+strongclose   859  35.041   0.098 1.360   167  -0.160   185  29.189  -0.200 -1.872         -0.219
+BREAKOUT  1h FUT   R0.5 000111000               quiet+location+cheap   172  75.000   0.092 1.913    97  -0.163   165  66.061  -0.035 -0.618         -0.061
+BREAKOUT  1h  FX     R3 010101000                   quiet+cheap+room   158  34.810   0.266 1.225    43  -0.205    32  40.625   0.411  1.467          0.372
+BREAKOUT 30m FUT     R3 000101001                 trendA+quiet+cheap    87  35.632   0.395 1.197    77  -0.254    97  23.711  -0.050 -0.198         -0.075
+BREAKOUT 30m  FX     R1 100010000               location+strongclose    81  66.667   0.227 2.057    36  -0.157    54  53.704  -0.039 -0.229         -0.136
+BREAKOUT 45m FUT     R2 000101001                 trendA+quiet+cheap    68  39.706   0.156 0.711    42  -0.386    81  34.568  -0.030 -0.126         -0.056
+BREAKOUT  4h FUT     R1 100100001           trendA+cheap+strongclose   539  53.247   0.033 0.535   480  -0.036   558  43.728  -0.156 -2.607         -0.178
+BREAKOUT  5m  FX     R2 000010100                   session+location    95  45.263   0.210 1.006    60  -0.056    48  33.333  -0.156 -0.996         -0.311
+   SWEEP 15m FUT Rflat2 101000000               momentum+strongclose   110  48.182   0.249 2.035   132  -0.091   104  38.462  -0.143 -1.053         -0.225
+   SWEEP  1d FUT     R2 011100001         trendA+cheap+momentum+room   203  41.379   0.211 1.868    56  -0.020   140  35.714   0.015  0.120         -0.016
+   SWEEP  1d  FX     R3 011001010         trendB+quiet+momentum+room   350  29.143   0.095 0.881   200  -0.172   210  28.095   0.036  0.283         -0.027
+   SWEEP  1h FUT     R2 100011100 session+quiet+location+strongclose   272  39.706   0.096 1.012   181  -0.212   197  24.873  -0.344 -3.291         -0.429
+   SWEEP  1h  FX     R2 000100101               trendA+session+cheap   166  43.373   0.182 1.307    52  -0.312    49  32.653  -0.039 -0.213         -0.075
+   SWEEP 45m FUT     R3 010011000                quiet+location+room    67  31.343   0.157 0.681    71  -0.253    85  15.294  -0.477 -3.542         -0.576
+   SWEEP 45m  FX     R3 110010000          location+room+strongclose    71  30.986   0.088 0.620    69  -0.003    59  20.339  -0.337 -1.101         -0.460
+   SWEEP  4h FUT     R3 110000010            trendB+room+strongclose   161  28.571   0.041 0.279   117  -0.064   108  22.222  -0.230 -1.655         -0.290
+   SWEEP  5m FUT     R1 000011010              trendB+quiet+location    65  60.000   0.071 0.578    67  -0.265    67  55.224  -0.015 -0.146         -0.135
+
+SUMMARY  train avgR (in-sample, biased): +0.106   kept cells validate: +0.088   kept cells TEST: -0.025 on 4172 trades; 7/20 kept cells positive in test; rejected cells TEST: -0.065
+                 1d: kept 2 cells, TEST avgR -0.013 on 1664 trades, 0 positive
+              1h/4h: kept 8 cells, TEST avgR -0.057 on 1055 trades, 3 positive
+     5m/15m/30m/45m: kept 10 cells, TEST avgR -0.015 on 1453 trades, 4 positive
