@@ -190,3 +190,22 @@ replaced by the next bar's open in `research/lab.py` and `shopper_model.py`, and
 index dip-buy +0.110R / +0.035R / +0.150R (futures data were not affected); FX-cross stretch fade +0.043R / +0.009R / +0.073R (was +0.044 /
 +0.025 / +0.070, still not significant); no other daily FX setup positive in both train and validation with a positive test. Carry and
 currency-strength conclusions are also unchanged. Intraday tests use the 1h and lower files, which do not have this fault.
+
+## 11. Script replays and the DAY MODEL (2026-12-02)
+Each uploaded script was ported to Python by a separate agent and replayed (reports in `research/report_*.txt`); the v90 port was then
+re-derived independently (11,150 of 11,150 signals matched).
+
+| Script | Result net of 2x spread | Note |
+|---|---|---|
+| Line Base v2 | 1H +0.011R (n=2,000), 4H −0.085R (n=831) | agrees with the script's own embedded table; flipping direction scores the same |
+| Points Boxes v90 qualified | +0.001R (n=2,256) hold-to-exit; **−0.061R day-flat** | header claims +0.21R; trade count and hit rate match, profit does not |
+| Points Boxes core (box, BOS, first return) | −0.19R to +0.01R by timeframe | best case disappears when a fill needs price one spread through the edge |
+| AMD Gold Swing v1 | +0.020R on 10 trades | inconclusive: only 60 days of 5m gold data; needs ~120+ trades |
+
+v90 day-flat by market: FX −0.068R, metals +0.080R, indices −0.136R. Its profit needs multi-day holds (FX median hold 40 h).
+
+`day_model.py` is the rebuilt process for a day-based account: a ledger of every signal with its day-flat result, a weekly re-scoring of
+each pattern | market | session cell, and a five-bit gate (STOP, REACH, TIME, BUDGET, LEARNED). Seeded with 37,370 replayed signals
+(`ledger_seed.csv.gz`), its walk-forward traded 499 signals at +0.038R (t 0.6) against −0.056R for taking everything, and had nothing to
+trade in 58% of weeks. One cell is currently TRADE: P3 | metals | London session, n=132, mean +0.341R, lower bound +0.133R. With 58 cells
+examined, one cell this strong is about what chance produces, and it rests on gold and silver futures in a one-way market.
