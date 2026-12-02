@@ -71,6 +71,7 @@ def run(job):
         if j < 0: continue
         iT = last[T + 20] if T + 20 < nb else len(c) - 1
         base = dict(sym=sym, TF=TF, cls="FX" if sym in FX else "FUT", side=d, entno=s["entno"], t=int(ft[j]), per=period(TF, int(ft[j])), top=s["top"], bot=s["bot"])
+        base["pen"] = ((h[j] - edge) if d < 0 else (edge - l[j])) / sp        # how far the first-touch candle traded through the edge, in spreads
         for ent in ("L", "C"):
             if ent == "L":
                 e = max(edge, o[j]) if d < 0 else min(edge, o[j])

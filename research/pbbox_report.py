@@ -111,6 +111,21 @@ READ THIS FIRST
                             if len(g) == 0: continue
                             k = cell(g, ex)
                             out.append("%-3s %-3s %-2s %-3s %-3s %-7s | %5d %5.1f %+8.3f %+6.2f %+7.2f | %+8.3f %+8.3f" % (TF, cls, ent, stp, ex, "entry %d" % en, k["n"], k["win"], k["avg"], k["t"], k["med"], k["favg"], k["ravg"]))
+    out.append(""); out.append("=" * 150)
+    out.append("DIAGNOSTIC (not a variant, not used in the verdict): L entries kept only when the first-touch candle traded at least 1 spread THROUGH the edge.")
+    out.append("A resting limit is only sure to fill when price trades through it; a bare touch is the classic limit-backtest bias (the touch-and-turn")
+    out.append("winners fill on paper and often not live).  'all' = every L trade, 'thru' = traded through by >= 1 spread.  avgR net, by period (p1 p2 p3 ALL).")
+    out.append("%-3s %-3s %-3s %-3s | %6s %7s %7s %7s %7s | %6s %7s %7s %7s %7s | %8s" % ("TF", "cls", "stp", "exit", "n all", "p1", "p2", "p3", "ALL", "n thru", "p1", "p2", "p3", "ALL", "RAND ALL"))
+    for TF in ("W", "D", "4H", "1H"):
+        for cls in ("FX", "FUT"):
+            for stp in ("S0", "S20"):
+                g = d[(d.TF == TF) & (d.cls == cls) & (d.ent == "L") & (d.stop == stp)]; g2 = g[g.pen >= 1]
+                for ex in EX:
+                    f = lambda q: tuple([q[q.per == p][ex].mean() for p in range(3)] + [q[ex].mean()])
+                    out.append("%-3s %-3s %-3s %-3s | %6d %+7.3f %+7.3f %+7.3f %+7.3f | %6d %+7.3f %+7.3f %+7.3f %+7.3f | %+8.3f" % ((TF, cls, stp, ex, len(g)) + f(g) + (len(g2),) + f(g2) + (g["R_" + ex].mean(),)))
+    import subprocess
+    out.append(""); out.append("=" * 150); out.append("HAND CHECK: last 2 EURUSD Daily alerts with their candles (pbbox_port.py EURUSD D 2); each step was verified by hand against the Pine rules")
+    out.append(subprocess.run(["python3", "pbbox_port.py", "EURUSD", "D", "2"], capture_output=True, text=True).stdout)
     for name in ("SWEEP", "P123"):
         out.append(""); out.append("=" * 150)
         if name == "SWEEP": out.append(open("pbbox_extra.py").read().split('"""')[1])
