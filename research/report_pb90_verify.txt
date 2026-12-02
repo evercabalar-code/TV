@@ -1,0 +1,255 @@
+PB90 PORT - INDEPENDENT VERIFICATION (reviewer)                                   written 2026-12-02
+==========================================================================================================================
+Files: research/pb90v_indep.py (own P3 detector + 1H entry/stop/target), research/pb90v_audit.py (replay audit),
+       research/pb90v_dayflat.py (before/after headline + day-flat cuts). Raw outputs appended below (sections I, II, III).
+       Nothing in pb90_*.py was changed; variants are run by swapping the loader / detector at run time.
+
+VERDICT
+  Port: FAITHFUL to the Pine for everything the Pine contains. Replay engine: CORRECT (no look-ahead, pessimistic intrabar order,
+  cost arithmetic right). Two real deviations and one data artefact, all small:
+    published headline (qualified, 2x spread)           n=2349  -6.1R  avg -0.003R  week-clustered t -0.07
+    corrected (Pine books only, clean-decimal prices)   n=2256  +3.1R  avg +0.001R  week-clustered t +0.04
+  The conclusion does not change: at 2x spread the v90 qualified book is flat on this data (1x +85.9R, 3x -79.7R).
+
+1. THE RULES AS I READ THEM IN THE PINE (written before opening the port)
+  Detector (1556-1590): ta.pivothigh(high,2,2) / ta.pivotlow(low,2,2), known 2 bars late. Alternating swing list, max 8; a same-type pivot
+    only replaces the last swing if more extreme; on a bar with both, the high is processed first. On EVERY bar that confirms any pivot
+    (even one that changed nothing) the last three swings (1,2,3) and the swing two before swing 1 (0) are tested: swing 1 beyond swing 0
+    in its own direction, 2 opposite, 3 same type as 1 but not beyond it. Direction = against swing 1 (lower high -> sell), stop = swing 3.
+  1H path (1836-2022): entry = close of the confirming bar (= pivot bar + 2), at that bar's close. Stop = swing 3 price. Target (1733-1795):
+    indices 1.5R; XAUUSD 6R; XAGUSD 3R; EURUSD nearest prior-day H/L beyond entry else 1.5R; GBPAUD prior-day else 2R; EURNZD prior-day
+    else 3R; EURAUD prior-day if >=1.5R else prior-week if >=1.5R else 3R; all others nearest prior-week H/L beyond entry else 2R.
+    Week and day roll at 17:00 New York. Room = (target-entry)/risk. Room minimum 1.0 except AUDUSD 1.5, USDJPY/GBPJPY/EURJPY 2.5,
+    AUDJPY 1.5, GBPUSD 0.75, GBPAUD 1.25, XAGUSD 2.0. No-entry-past line = (target + m*stop)/(1+m), m = max(1, room min), rounded
+    2/3/5 dp; entry beyond it = STALE.
+    Blocks collected first: room n/a or < min; counter-trend to closed-4H close vs EMA20 (GBPCAD, GBPNZD) / EMA50 (XAUUSD); XAUUSD prior
+    day not WITH (|C-O| >= 0.3 daily ATR14); indices target > 4R, signal-bar wick > 50%; AUDUSD prior day against or stop > 3 ATR14;
+    GBPUSD stop < 0.75 ATR14; EURNZD/GBPNZD/NZDUSD stop < 1.0 ATR14; NZDUSD fills 12-16 NY or Friday. (XAU low-vol and Midnight: off.)
+    MINSTOP bypass (GBPJPY, EURAUD, XAGUSD, GBPCAD, GBPNZD): stop >= MINSTOP clears those blocks. Then ONE of, in order: log-only 1H
+    book (11 symbols), CHF 1H buys, not whitelisted, stop floor, then the symbol's weekday/hour rule. Then STALE.
+  2H / 4H books (2024-2083): P3 on 2H/4H bars; label on the first 1H bar of the next HTF bar, entry = that bar's OPEN, stop = HTF swing 3.
+    Blocks in order: price through p3, floor (AUDJPY 4H 0.36, XAU 2H 6.0, else the 1H floor), room < min (4H 1.0; 2H EURUSD 1.5, XAU 2.0,
+    GBPCAD 1.0) on the prior-week-else-2R target, EURUSD log-only, XAU 2H Pacific-Friday, STALE. 4H: EURUSD, AUDJPY. 2H: EURUSD, XAUUSD, GBPCAD.
+  8H books: NOT in the code. Header lines 17-18 say 'SCANNER-ONLY ... this script does not mark it'.
+
+2. LINE-BY-LINE COMPARISON
+  Matches (no discrepancy): detector 1556-1590 = port 49-88; prior week/day 1635-1678 = port 140-159; daily move / ATR 1694-1695 = port
+  160-168; closed-4H close / EMA 1686-1692 = port 169-174; targets 1733-1795 = port 184-213; 1H path, every block, order, bypass, STALE
+  1840-2001 = port 216-289; HTF books 2025-2083 = port 292-327; constants 1516-1554 = port 29-45; hsN=2 (123) = port 20.
+  Discrepancies:
+  D1. 8H books. Pine 17-18 (comment only; no code) vs port 330-361 and pb90_replay (counted inside 'QUALIFIED'). 114 trades, -7.4R at 2x
+      (NAS100 8H -20.1R, EURJPY 8H +12.7R). The report says they are not in the Pine but still puts them in the headline.
+      Bias: headline 7.4R too LOW for 'the Pine'; also inflates FX (+12.7R) and deflates indices (-20.1R).
+  D2. Float noise in the XAU 2H no-entry-past test. Pine 2053-2056 vs port 320-322. Not a logic error: the code is the same, but Yahoo
+      prices are float32 (2561.199951 instead of 2561.2). With the 2R fallback target and room min 2.0 the line equals the entry, so the
+      float32 residue decides: 26 of 58 such XAU 2H signals were labelled STALE that pass with clean decimals (as on TradingView).
+      Rounding prices to the instrument's decimals: +26 XAU 2H trades (+6.3R), -3 AUDJPY 4H at the 0.36 floor edge (-4.5R), 2 others.
+      Bias: headline 1.7R too LOW; XAU 2H undercounted by 11%.
+  D3. Pivot tie rule. Pine 1559-1560 vs port 59-64. TradingView does not document it; the port assumes left >=, right >. I ran all three
+      readings: qualified 2x total -6.1R / -6.6R (strict) / -6.7R (mirror). 3-7% of signals differ per symbol (EURUSD 50%: Yahoo EURUSD
+      is coarse), but no bias in either direction. Assumption, not an error.
+  D4. Data cleaning that is not in the Pine: port 119-125 drops Yahoo's Friday-17:00-New-York stub bars (4118 bars, 58% zero range).
+      Right call (TradingView has no such bar). Keeping them: -26.7R instead of -6.1R, via fake one-bar 'prior days'. Putting them back in
+      the exit path only changes 0 trades. Yahoo FX also starts the week at 19:00 NY Sunday, two bars later than OANDA: cannot be fixed.
+  D5. lab.py 222-224 'bad-tick' filter (inherited by the port) deletes 5 bars, all USDJPY, all REAL (2024-04-29 x2 and 2024-05-01 Bank of
+      Japan interventions, 2026-07-30, 2026-08-03). USDJPY has no qualified trades (1H log-only), so the headline is untouched; only the
+      USDJPY 'blocked' rows are slightly flattered. Should be switched off for this replay.
+  D6. Warm-up: 4H EMA50 and daily ATR14 start from the first Yahoo bar (TradingView has years of history). Affects the first ~2-3 weeks of
+      XAUUSD / GBPCAD / GBPNZD / AUDUSD verdicts only. Negligible, direction unknown.
+  Nothing else found. In particular no rule is mis-ordered, no constant is wrong, and no timezone field is off.
+
+3. INDEPENDENT SIGNALS (section I): 10 symbols, 11,150 1H-path signals; 11,150 match the port on bar, side, entry, stop AND target (100%).
+   Zero port-only, zero mine-only. Prior-week / prior-day levels were computed a different way (group-by, not a bar loop).
+
+4. REPLAY ENGINE (section II)
+  - Own loader + own exit loop over all 39,636 trades: same exit and R on all but 2 (USDJPY blocked trades crossing a D5 bar; one changes R). Qualified: identical.
+  - Look-ahead: signals recomputed on history cut at 35% / 60% / 85% for 12 symbols (28,539 rows incl. 2H/4H/8H, levels, verdicts): identical
+    to the full run. Pivots are used 2 bars late; 4H / daily values come from closed bars only. No look-ahead.
+  - Stop before target inside a bar; open beyond the stop fills at the open (37 qualified gap stops, avg -1.89R); target never better than
+    its price. 16 qualified exit bars touch both levels and are all booked as stops: target-first would give +33.9R instead of -6.1R, so the
+    intrabar assumption costs at most 40R and the truth is in between. Pessimistic, not optimistic.
+  - Cost: R2 = (move - 2 x spread) / |entry - stop|, checked by hand. Spreads = Pine floor / its own multiple (EURUSD 0.002/20, GBPUSD
+    0.00325/25, USDJPY 0.12/10, EURJPY 0.27/15, AUDJPY 0.18/10, GBPJPY 0.375/15, XAGUSD 0.45/15, XAUUSD 3.0/10): all correct. NAS100 3.45 pt
+    comes from the header's 8H '10x=34.5pt'; US30 3.0 pt is assumed. Indices lose at ZERO cost too (-85.5R gross), so this is not a cost artefact.
+  - Duplicates: no exact duplicate rows. 103 qualified signals repeat a still-open trade with the same stop (the Pine re-labels on every new
+    pivot): -4.0R. One open trade per symbol+book: 1679 trades, +1.3R (port) / 1622, +15.6R (corrected). Not a driver.
+  - Entry at the signal close: filling at the next open instead gives +15.6R, i.e. the close fill is not flattering the result.
+  - 7 trades open at the end are marked to market: +9.2R.
+
+5. HEADLINE BEFORE / AFTER and 6. DAY-FLAT: section III.
+   Day-flat definitions: flat = close of the 1H bar 13:00-14:00 Pacific (= 17:00 New York), the first one at or after the trade's first bar;
+   'no entry after 10:00 PT' drops entries later than 10:00 and before 14:00 PT; an entry at exactly 14:00 PT (the forex-day open, where the
+   2H/4H books fill) counts as the next session. t_wk = mean / cluster-robust SE, clusters = Monday-based weeks of entry.
+
+7. WHAT MAKES ME DOUBT THE CONCLUSION, EITHER WAY
+  - 'Flat' is a sum of three very different things: indices -158R (t -3.9, loses before costs), metals +123R (t 2.0), FX +38R (t 0.9).
+    1H path -95R; 2H + 4H books +98R. The positive part is two instruments' HTF books (AUDJPY 4H, XAU 2H) plus gold/silver in a one-way
+    market on FUTURES proxies. Neither sign is established for OANDA spot.
+  - The profit that exists comes from trades held for days (FX median 40 h, 78% still open at the first 14:00 PT). Under the account's daily
+    force-close the book is clearly negative: -137R, t -2.5; only metals stay positive (+48R, t 1.4).
+  - Against the replay being too harsh: stop-first intrabar (up to +40R), NAS100 spread 3.45 pt may be high for the cash session.
+  - Against it being too kind: Yahoo FX is indicative mid data; 2.4-2.8 years; overlapping correlated trades (143 weeks).
+  - HTF books: on a live chart request.security returns the still-forming HTF bar, so the historical 2H/4H labels replayed here are not what
+    the alert fires on in real time (the port's own note 2; I read the Pine the same way). The +98R from those books is the least certain part.
+
+==========================================================================================================================
+SECTION I - pb90v_indep.py output
+INDEPENDENT 1H-PATH SIGNALS vs PORT (key = signal-bar close time + side; then entry, stop, target to 1e-9)
+symbol     port   mine  same bar+side  exact 5-field  port only  mine only  stop diff  tgt diff  ent diff
+EURUSD     1165   1165           1165           1165          0          0          0         0         0
+GBPJPY     1205   1205           1205           1205          0          0          0         0         0
+XAUUSD      918    918            918            918          0          0          0         0         0
+NAS100      959    959            959            959          0          0          0         0         0
+GBPUSD     1248   1248           1248           1248          0          0          0         0         0
+EURNZD     1200   1200           1200           1200          0          0          0         0         0
+EURAUD     1199   1199           1199           1199          0          0          0         0         0
+GBPAUD     1114   1114           1114           1114          0          0          0         0         0
+XAGUSD      931    931            931            931          0          0          0         0         0
+AUDCAD     1211   1211           1211           1211          0          0          0         0         0
+TOTAL     11150  11150          11150          11150
+
+SIGNAL-LIST SENSITIVITY (my implementation; 'same' = same bar, side and stop as the base list)
+symbol    base n       tie B (strict both)            tie C (mirror)            stub bars kept
+EURUSD      1165   n 920  same 582 (50.0%)  n 1152  same 724 (62.1%) n 1182  same 1116 (95.8%)
+GBPJPY      1205 n 1188  same 1162 (96.4%) n 1203  same 1178 (97.8%) n 1215  same 1162 (96.4%)
+XAUUSD       918   n 891  same 855 (93.1%)   n 911  same 867 (94.4%)  n 919  same 918 (100.0%)
+NAS100       959   n 955  same 944 (98.4%)   n 962  same 944 (98.4%)   n 959  same 957 (99.8%)
+GBPUSD      1248 n 1210  same 1139 (91.3%) n 1255  same 1183 (94.8%) n 1267  same 1200 (96.2%)
+EURNZD      1200 n 1182  same 1154 (96.2%) n 1206  same 1161 (96.8%) n 1220  same 1163 (96.9%)
+EURAUD      1199 n 1181  same 1153 (96.2%) n 1196  same 1162 (96.9%) n 1219  same 1145 (95.5%)
+GBPAUD      1114 n 1115  same 1092 (98.0%) n 1111  same 1085 (97.4%) n 1132  same 1058 (95.0%)
+XAGUSD       931   n 903  same 800 (85.9%)   n 936  same 836 (89.8%)  n 931  same 931 (100.0%)
+AUDCAD      1211 n 1180  same 1127 (93.1%) n 1207  same 1154 (95.3%) n 1219  same 1159 (95.7%)
+
+SECTION II - pb90v_audit.py output
+PB90 REPLAY AUDIT (reviewer)
+====================================================================================================
+port trades file: 39646 signals, 39636 simulated, 2349 qualified; qualified 2x total -6.1R avg -0.0026
+
+A. INDEPENDENT RE-SIMULATION of all simulated trades (own loader + own loop, same fill rules)
+   trades re-simulated 39636 / 39636; exit time differs 2; exit price differs 1; result code differs 0; |R2 diff| > 1e-9: 1
+   qualified total 2x: port -6.14R, mine -6.14R
+   cost check on one trade (GBPUSD 1h): side*(exit-entry) = 0.00818, spread 0.00013, risk 0.00409 -> (move - 2*spread)/risk = +1.9365; port R2 +1.9365; R1-R2 = spread/risk: True
+   entry on the right side of the stop for every simulated trade: True; target on the profit side: True
+   same-bar ambiguity: qualified trades whose exit bar touched BOTH stop and target: see D.
+
+B. LOOK-AHEAD - truncation test on the port's own signal code (1H path + 2H/4H/8H books + every block rule)
+   12 symbols x 3 cut points: 28539 signal rows compared, cut-vs-full mismatching runs: 0  (0 = no signal, level, target or verdict uses a later bar)
+   (elapsed 6s)
+
+C. DROPPED DATA
+   lab.py bad-tick filter removes 5 bars over all 32 symbols; the weekend/stub rule removes 4118 bars.
+   removed stub bars: median range 0.00 bp of price, 90th pct 6.37 bp, max 90.9 bp; zero-range share 58%
+   (1) stub bars put back in the EXIT path only (same signals): 0 of 2349 qualified trades change; total 2x -6.1R -> -6.1R
+   (2) stub bars kept EVERYWHERE (signals, prior-day levels, daily ATR, exits): qualified      n   win%    avgR     totR   t_wk
+       port as is              2349   33.9  -0.003     -6.1  -0.07
+       stub bars kept          2359   33.5  -0.011    -26.7  -0.29
+       same qualified signals: 2279; only without stubs 70; only with stubs 80
+
+D. ORDERING AND GAPS (qualified, 2x)
+   exit bars that touch both stop and target: 16 of 2349. Port books all as stops (pessimistic).
+   bound, target-first inside the bar: total +33.9R (port, stop-first: -6.1R)
+   stops filled at a gap open (worse than the stop price): 37; their average gross R -1.89 (a plain stop is -1.00)
+   1H-path entries booked at the Friday 17:00 NY close (not fillable until Sunday): 5; R2 as booked -4.6, at next open -2.3
+   every 1H entry at the NEXT bar's open instead of the signal close: n=2340 total +15.6R avg +0.007
+   still open at end of data (marked to last close): 7 trades, +9.2R of the total
+
+E. DUPLICATES / OVERLAPS (qualified)
+   signals that repeat a still-open trade of the same symbol, book, side and STOP (the Pine re-labels on every new pivot): 103 of 2349, -4.0R at 2x
+   as labelled   2349   33.9  -0.003     -6.1  -0.07
+   one open trade per symbol+book   1679   34.2   0.001      1.3   0.02
+   exact duplicate rows (same sym, book, t, side): 0
+   weeks with qualified trades: 143; weekly total R: mean -0.04 sd 7.47; best week +28.9, worst -22.2
+
+F. PIVOT TIE RULE (TradingView does not document it) - qualified, 2x
+                                                n   win%    avgR     totR   t_wk
+   port default (left >=, right >)           2349   33.9  -0.003     -6.1  -0.07
+   strict both sides                         2325   33.9  -0.003     -6.6  -0.07
+   mirror (left >, right >=)                 2333   34.0  -0.003     -6.7  -0.08
+
+G. COST
+   Pine floor comments -> spread: EURUSD 0.002/20=0.0001, GBPUSD 0.00325/25=0.00013, USDJPY 0.12/10=0.012, EURJPY 0.27/15=0.018, AUDJPY 0.18/10=0.018, GBPJPY 0.375/15=0.025, XAGUSD 0.45/15=0.03, XAUUSD 3.0/10=0.3
+   port SPREAD equals those: True; every other floored symbol = floor/20: True; NAS100 3.45 = header '10x=34.5pt'; US30 3.0 assumed (no Pine constant).
+   indices 1H (no stop floor in the Pine): n=1075, median stop 31.9 x spread, 10th pct 12.0 x; share with stop < 5 x spread 0%
+   0x spread: all   +164.7R | FX  +102.6 | metals  +147.6 | indices   -85.5
+   1x spread: all    +79.3R | FX   +79.5 | metals  +131.7 | indices  -131.9
+   2x spread: all     -6.1R | FX   +56.4 | metals  +115.8 | indices  -178.3
+   3x spread: all    -91.6R | FX   +33.2 | metals  +100.0 | indices  -224.8
+
+SECTION III - pb90v_dayflat.py output
+PB90 - REVIEWER'S HEADLINE BEFORE / AFTER AND DAY-FLAT CUTS (qualified trades)
+======================================================================================================================
+                                                               n    TP%     R@1x     R@2x   avg2x     R@3x  t_wk 2x
+port as published (with scanner-only 8H books)              2349   33.7     79.3     -6.1  -0.003    -91.6    -0.07
+  step 1: 8H books removed (not in the Pine)                2235   34.7     84.0      1.3   0.001    -81.4     0.02
+  step 2: clean-decimal prices, 8H kept                     2370   33.7     81.1     -4.4  -0.002    -89.9    -0.05
+CORRECTED = both (Pine books only, clean prices)            2256   34.7     85.9      3.1   0.001    -79.7     0.04
+  corrected 2024                                             448   34.6     16.1     -4.5  -0.010    -25.0    -0.11
+  corrected 2025                                             938   34.8     24.0    -12.8  -0.014    -49.6    -0.24
+  corrected 2026                                             870   34.7     45.8     20.3   0.023     -5.1     0.37
+  corrected 2025-26                                         1808   34.7     69.8      7.5   0.004    -54.7     0.10
+  corrected FX                                               580   35.3     58.8     38.0   0.066     17.2     0.90
+  corrected metals                                           601   28.0    139.4    123.3   0.205    107.1     1.96
+  corrected indices                                         1075   38.1   -112.4   -158.2  -0.147   -204.1    -3.89
+  corrected book 1h                                         1845   35.0    -22.2    -95.2  -0.052   -168.2    -1.28
+  corrected book 2H                                          301   29.2     58.9     52.7   0.175     46.4     1.48
+  corrected book 4H                                          110   45.5     49.1     45.6   0.414     42.0     2.42
+  corrected, one open trade per symbol+book                 1622   34.8     73.2     15.6   0.010    -42.1     0.22
+
+check: my as-is exits vs the port engine on the corrected set: 0 of 2256 trades differ (total +3.06 vs +3.06)
+
+CORRECTED SET (Pine books only, clean prices) - net at 2x spread
+----------------------------------------------------------------
+          |              a. AS-IS               |            b1. DAY-FLAT             |b2. DAY-FLAT, no entry after 10:00 PT
+          |     n   win%    avgR     totR   t_wk|     n   win%    avgR     totR   t_wk|     n   win%    avgR     totR   t_wk
+ALL       |  2256   34.8   0.001      3.1   0.04|  2256   41.5  -0.061   -136.8  -2.52|  2081   41.6  -0.058   -121.1  -2.28
+2024      |   448   34.6  -0.010     -4.5  -0.11|   448   43.1  -0.088    -39.5  -2.00|   415   42.7  -0.097    -40.4  -2.12
+2025      |   938   34.8  -0.014    -12.8  -0.24|   938   40.3  -0.085    -79.8  -2.20|   867   40.5  -0.085    -73.4  -2.08
+2026      |   870   34.9   0.023     20.3   0.37|   870   42.1  -0.020    -17.5  -0.50|   799   42.2  -0.009     -7.3  -0.21
+FX        |   580   35.5   0.066     38.0   0.90|   580   44.5  -0.068    -39.2  -2.17|   553   45.0  -0.064    -35.6  -1.99
+metals    |   601   28.1   0.205    123.3   1.96|   601   42.9   0.080     48.3   1.39|   528   41.9   0.094     49.5   1.44
+indices   |  1075   38.1  -0.147   -158.2  -3.89|  1075   39.2  -0.136   -145.9  -3.91|  1000   39.5  -0.135   -135.0  -3.73
+year x class, total R at 2x (n):  a / b1 / b2
+  2024  FX: +17.2 (156) / -5.6 / -5.2 (153)   metals: +31.5 (88) / -1.7 / -3.4 (76)   indices: -53.1 (204) / -32.3 / -31.7 (186)   
+  2025  FX: +21.6 (260) / -27.2 / -24.6 (244)   metals: +28.2 (215) / +18.6 / +16.8 (190)   indices: -62.7 (463) / -71.3 / -65.6 (433)   
+  2026  FX: -0.8 (164) / -6.5 / -5.9 (156)   metals: +63.6 (298) / +31.3 / +36.2 (262)   indices: -42.4 (408) / -42.4 / -37.6 (381)   
+c. holding time of AS-IS trades (hours from entry to exit, calendar time incl. weekends) and share cut by the day-flat rule
+               n  median h  90th pct h  cut by day-flat %  of the cut trades: as-is avg R -> day-flat avg R
+ALL         2256      11.0       124.5               46.5      +0.357 -> +0.224
+2024         448      16.0       158.6               51.8      +0.331 -> +0.180
+2025         938      11.0       116.0               45.9      +0.361 -> +0.205
+2026         870      10.0       115.0               44.5      +0.368 -> +0.271
+FX           580      40.0       227.2               78.4      +0.287 -> +0.117
+metals       601      14.0       127.0               58.7      +0.683 -> +0.471
+indices     1075       6.0        55.0               22.5      +0.012 -> +0.063
+entries exactly at 14:00 PT (17:00 NY; treated as next session): 78; entries dropped by the 10:00 PT rule: 175
+as-is winners (target hit): median hold 17.0 h; as-is stops: median hold 9.0 h  -> the day-flat rule cuts 55% of winners and 42% of losers
+
+alt reading of the flat time (close of the bar ENDING 13:00 PT, 45 min before the force-close): day-flat   2256   41.7  -0.057   -127.5  -2.37 | + no entry after 10:00   2129   41.3  -0.055   -116.9  -2.20
+
+PORT SET AS PUBLISHED (includes 8H books, raw Yahoo prices) - net at 2x spread
+------------------------------------------------------------------------------
+          |              a. AS-IS               |            b1. DAY-FLAT             |b2. DAY-FLAT, no entry after 10:00 PT
+          |     n   win%    avgR     totR   t_wk|     n   win%    avgR     totR   t_wk|     n   win%    avgR     totR   t_wk
+ALL       |  2349   33.9  -0.003     -6.1  -0.07|  2349   41.5  -0.067   -157.1  -2.86|  2179   41.6  -0.064   -139.8  -2.61
+2024      |   466   33.5  -0.031    -14.7  -0.37|   466   42.9  -0.092    -42.9  -2.14|   433   42.5  -0.101    -43.8  -2.27
+2025      |   977   33.9  -0.011    -10.4  -0.17|   977   40.1  -0.091    -88.9  -2.40|   908   40.4  -0.091    -82.3  -2.28
+2026      |   906   34.2   0.021     18.9   0.32|   906   42.3  -0.028    -25.3  -0.72|   838   42.5  -0.016    -13.7  -0.40
+FX        |   649   34.4   0.087     56.4   1.10|   649   44.8  -0.069    -44.5  -2.37|   622   45.3  -0.066    -40.9  -2.20
+metals    |   576   27.4   0.201    115.8   1.89|   576   42.4   0.077     44.4   1.29|   508   41.5   0.093     47.2   1.40
+indices   |  1124   37.0  -0.159   -178.3  -4.05|  1124   39.1  -0.140   -157.0  -4.18|  1049   39.5  -0.139   -146.1  -4.02
+year x class, total R at 2x (n):  a / b1 / b2
+  2024  FX: +12.3 (172) / -8.6 / -8.2 (169)   metals: +32.6 (84) / -0.2 / -1.9 (72)   indices: -59.6 (210) / -34.2 / -33.6 (192)   
+  2025  FX: +41.0 (286) / -25.6 / -23.0 (270)   metals: +22.5 (206) / +17.8 / +16.1 (183)   indices: -73.8 (485) / -81.1 / -75.5 (455)   
+  2026  FX: +3.1 (191) / -10.3 / -9.7 (183)   metals: +60.8 (286) / +26.7 / +33.0 (253)   indices: -44.9 (429) / -41.7 / -37.0 (402)   
+c. holding time of AS-IS trades (hours from entry to exit, calendar time incl. weekends) and share cut by the day-flat rule
+               n  median h  90th pct h  cut by day-flat %  of the cut trades: as-is avg R -> day-flat avg R
+ALL         2349      12.0       143.0               47.8      +0.350 -> +0.216
+2024         466      16.0       176.0               52.4      +0.299 -> +0.183
+2025         977      11.0       130.8               47.1      +0.367 -> +0.196
+2026         906      11.0       135.5               46.2      +0.362 -> +0.256
+FX           649      43.0       308.0               78.3      +0.327 -> +0.129
+metals       576      13.0       124.0               58.3      +0.689 -> +0.476
+indices     1124       6.0        67.7               24.8      -0.016 -> +0.060
+entries exactly at 14:00 PT (17:00 NY; treated as next session): 91; entries dropped by the 10:00 PT rule: 170
+as-is winners (target hit): median hold 18.0 h; as-is stops: median hold 10.0 h  -> the day-flat rule cuts 55% of winners and 44% of losers
