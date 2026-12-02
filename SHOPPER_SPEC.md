@@ -1,3 +1,5 @@
+> Superseded by GROK_HANDOFF.md (2026-12-02). Kept as the detailed research record.
+
 # SHOPPER model v1.0 — spec and evidence (2026-12-02)
 
 Hand-off document. Send this file together with `shopper_model.py` (self-contained: Python 3.9+, numpy, pandas).
