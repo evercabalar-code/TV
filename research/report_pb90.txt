@@ -6,135 +6,141 @@ Port: research/pb90_port.py (signals + rules), research/pb90_replay.py (this rep
 Spread: the script's own, backed out of its 'floor = N x spread' comments (EURUSD 1.0 pip, GBPUSD 1.3, USDJPY 1.2, XAUUSD 0.30, NAS100 3.45 pt ...);
         US30 3.0 pt is an assumption (no constant in the script). Cost = k x spread per trade, k = 1, 2, 3. R = result / |entry - stop|.
 TP% = share of trades that reached the target. win% = share with R > 0 at 2x. Year = year of the entry. tr/day = trades per weekday.
-Signals labelled: 40054; replayable: 40036; not replayable: 18 (stop on the wrong side of the entry or signal on the last bar).
-Trades still open at the end of data (closed at last price): qualified 8, blocked 23.
+Signals labelled: 39646; replayable: 39636; not replayable: 10 (stop on the wrong side of the entry or signal on the last bar).
+Trades still open at the end of data (closed at last price): qualified 7, blocked 23.
 
 1. HEADLINE - every signal the script labels, replayed (overlapping signals all taken, as the script labels them)
                                        n    TP%   win%      R@1x     avg      R@2x     avg      R@3x     avg  tr/day
-QUALIFIED all                       2359   33.3   33.5      58.1   0.025     -26.7  -0.011    -111.5  -0.047    3.24
-  qualified 2024                     473   33.0   33.0      -1.4  -0.003     -22.2  -0.047     -42.9  -0.091    2.07
-  qualified 2025                     978   33.4   33.5      21.9   0.022     -15.6  -0.016     -53.2  -0.054    3.75
-  qualified 2026                     908   33.3   33.8      37.6   0.041      11.0   0.012     -15.5  -0.017    3.80
-  qualified 2025-26                 1886   33.4   33.7      59.5   0.032      -4.6  -0.002     -68.6  -0.036    3.77
-BLOCKED / log-only all             37677   26.1   24.1   -9679.5  -0.257  -16719.7  -0.444  -23759.8  -0.631   51.68
-  blocked 2024                     11576   26.8   24.6   -2694.8  -0.233   -4949.6  -0.428   -7204.5  -0.622   50.55
-  blocked 2025                     13702   25.3   23.6   -3684.1  -0.269   -6103.2  -0.445   -8522.3  -0.622   52.50
-  blocked 2026                     12399   26.2   24.2   -3300.6  -0.266   -5666.8  -0.457   -8033.1  -0.648   51.88
-  blocked 2025-26                  26101   25.8   23.9   -6984.7  -0.268  -11770.0  -0.451  -16555.3  -0.634   52.20
+QUALIFIED all                       2349   33.7   33.9      79.3   0.034      -6.1  -0.003     -91.6  -0.039    3.22
+  qualified 2024                     466   33.5   33.5       6.3   0.014     -14.7  -0.031     -35.6  -0.076    2.03
+  qualified 2025                     977   33.8   33.9      27.4   0.028     -10.4  -0.011     -48.2  -0.049    3.74
+  qualified 2026                     906   33.7   34.2      45.5   0.050      18.9   0.021      -7.7  -0.009    3.79
+  qualified 2025-26                 1883   33.7   34.0      73.0   0.039       8.5   0.005     -55.9  -0.030    3.77
+BLOCKED / log-only all             37287   26.2   24.3   -9807.8  -0.263  -16700.4  -0.448  -23593.0  -0.633   51.15
+  blocked 2024                     11440   26.9   24.7   -2682.7  -0.235   -4872.5  -0.426   -7062.2  -0.617   49.96
+  blocked 2025                     13546   25.5   23.8   -3675.0  -0.271   -6045.2  -0.446   -8415.4  -0.621   51.90
+  blocked 2026                     12301   26.3   24.4   -3450.1  -0.280   -5782.8  -0.470   -8115.5  -0.660   51.47
+  blocked 2025-26                  25847   25.9   24.1   -7125.1  -0.276  -11828.0  -0.458  -16530.8  -0.640   51.69
 
-Qualified, 2x: mean -0.011R, sd 1.72R, t = -0.32; 95% bootstrap interval of the mean:
-  trades resampled one by one [-0.082, +0.059]; whole weeks resampled (honest, trades overlap) [-0.086, +0.067]
-Qualified median bars held 11 (1H bars), 90th pct 94, max 9434. Median stop 32 x spread.
-Qualified total at 2x -26.7R; without the 10 best trades -108.7R; without the 10 worst +9.9R.
+Qualified, 2x: mean -0.003R, sd 1.72R, t = -0.07; 95% bootstrap interval of the mean:
+  trades resampled one by one [-0.072, +0.068]; whole weeks resampled (honest, trades overlap) [-0.079, +0.075]
+Qualified median bars held 11 (1H bars), 90th pct 92, max 9432. Median stop 32 x spread.
+Qualified total at 2x -6.1R; without the 10 best trades -88.1R; without the 10 worst +30.5R.
 
 2. QUALIFIED BY BOOK
                                        n    TP%   win%      R@1x     avg      R@2x     avg      R@3x     avg  tr/day
-book 1h                             1845   34.7   34.8     -35.7  -0.019    -108.3  -0.059    -180.9  -0.098    2.53
-book 2H                              276   27.5   27.5      48.3   0.175      42.3   0.153      36.3   0.132    0.38
-book 4H                              119   42.0   42.0      37.3   0.314      33.5   0.282      29.8   0.250    0.16
-book 8H                              119   16.0   19.3       8.2   0.069       5.7   0.048       3.3   0.027    0.16
+book 1h                             1847   35.0   35.1     -22.0  -0.012     -95.1  -0.052    -168.2  -0.091    2.53
+book 2H                              275   28.0   28.0      52.3   0.190      46.4   0.169      40.4   0.147    0.38
+book 4H                              113   46.0   46.0      53.8   0.476      50.1   0.443      46.4   0.411    0.16
+book 8H                              114   14.0   17.5      -4.7  -0.042      -7.4  -0.065     -10.2  -0.089    0.16
 
 3. PER SYMBOL (qualified | blocked), 2x spread
 symbol      spread |     n    TP%     R@1x     R@2x   avg2x     R@3x |     n    TP%     R@2x   avg2x   top block reason
-EURUSD      0.0001 |     0                                           |  2043   32.9   -485.3  -0.238   log-only 1H book 978
-GBPUSD     0.00013 |    73   38.4     12.0      9.9   0.136      7.9 |  1194   25.5   -307.0  -0.257   stop floor 561
-USDJPY       0.012 |     0                                           |  1177   26.8    -75.7  -0.064   log-only 1H book 696
-AUDUSD     0.00012 |    33   42.4     18.8     17.5   0.530     16.2 |  1134   25.0   -569.5  -0.502   stop floor 575
-NZDUSD     0.00016 |    28   35.7      2.7      1.6   0.056      0.5 |  1128   26.2   -492.7  -0.437   ATR_STOP<1.0 449
-USDCAD     0.00016 |     0                                           |  1207   23.6   -589.3  -0.488   log-only 1H book 1072
-USDCHF     0.00015 |    74   35.1     -0.7     -3.4  -0.046     -6.1 |  1122   25.0   -494.0  -0.440   stop floor 990
-EURGBP     0.00014 |    15   26.7     -0.3     -0.9  -0.059     -1.5 |  1190   22.2   -891.4  -0.749   stop floor 1066
-EURJPY       0.018 |    69   23.2     28.8     26.9   0.390     25.0 |  1305   25.4   -344.1  -0.264   log-only 1H book 692
-EURCHF     0.00018 |    12   41.7      1.8      1.4   0.117      1.0 |  1248   23.0   -874.2  -0.700   log-only CHF 1H buy 560
-EURAUD     0.00025 |     0                                           |  1219   22.1   -523.5  -0.429   log-only 1H book 1219
-EURNZD      0.0003 |    83   24.1    -14.3    -17.3  -0.209    -20.3 |  1137   32.8   -497.4  -0.437   ATR_STOP<1.0 514
-EURCAD     0.00022 |     0                                           |  1247   23.5   -620.3  -0.497   not whitelisted 1109
-GBPJPY       0.025 |     0                                           |  1215   24.9   -349.9  -0.288   log-only 1H book 902
-GBPCHF      0.0002 |     0                                           |  1220   22.9   -812.5  -0.666   not whitelisted 1076
-GBPAUD     0.00028 |     0                                           |  1131   35.1   -396.6  -0.351   log-only 1H book 828
-GBPNZD     0.00039 |    27   33.3      1.9      0.8   0.029     -0.3 |  1149   26.3   -523.5  -0.456   CT 4H 514
-GBPCAD      0.0003 |    64   29.7     -6.5     -9.1  -0.142    -11.7 |  1781   26.1   -934.2  -0.525   2H stop floor 565
-AUDJPY       0.018 |   119   42.0     37.3     33.5   0.282     29.8 |  1341   28.9   -137.3  -0.102   log-only 1H book 986
-AUDNZD     0.00025 |     0                                           |  1222   22.7   -935.4  -0.765   not whitelisted 1064
-AUDCAD      0.0002 |    49   20.4    -23.3    -25.2  -0.514    -27.1 |  1170   23.0   -789.1  -0.674   stop floor 1021
-AUDCHF      0.0002 |     0                                           |  1186   26.2   -700.7  -0.591   not whitelisted 1026
-NZDJPY       0.022 |     0                                           |  1152   28.8   -204.4  -0.177   log-only 1H book 1034
-NZDCAD     0.00026 |     8   50.0      4.3      4.0   0.504      3.7 |  1184   24.1   -915.7  -0.773   stop floor 1033
-NZDCHF     0.00026 |     5   20.0     -2.2     -2.3  -0.470     -2.5 |  1272   21.4  -1187.4  -0.934   log-only CHF 1H buy 635
-CADJPY       0.022 |     0                                           |  1130   28.0   -349.2  -0.309   log-only 1H book 983
-CADCHF     0.00022 |     0                                           |  1259   23.9  -1014.4  -0.806   not whitelisted 1068
-CHFJPY       0.025 |     0                                           |  1190   25.6   -316.5  -0.266   log-only 1H book 1050
-XAUUSD         0.3 |   364   23.4     75.2     67.6   0.186     60.0 |  1027   25.5    200.9   0.196   CT 4H 483
+EURUSD      0.0001 |     0                                           |  2013   32.0   -486.5  -0.242   log-only 1H book 949
+GBPUSD     0.00013 |    73   38.4     12.0      9.9   0.136      7.9 |  1175   25.4   -322.4  -0.274   stop floor 551
+USDJPY       0.012 |     0                                           |  1175   26.7    -73.2  -0.062   log-only 1H book 696
+AUDUSD     0.00012 |    32   40.6     15.4     14.1   0.441     12.9 |  1126   24.6   -623.2  -0.553   stop floor 530
+NZDUSD     0.00016 |    28   32.1      0.5     -0.6  -0.021     -1.7 |  1117   26.6   -496.6  -0.445   ATR_STOP<1.0 432
+USDCAD     0.00016 |     0                                           |  1191   24.0   -601.6  -0.505   log-only 1H book 1054
+USDCHF     0.00015 |    78   34.6     -1.3     -4.2  -0.053     -7.0 |  1121   25.0   -489.1  -0.436   stop floor 995
+EURGBP     0.00014 |    14   21.4     -3.8     -4.3  -0.309     -4.9 |  1162   22.5   -861.0  -0.741   stop floor 1038
+EURJPY       0.018 |    65   20.0     14.8     12.7   0.195     10.5 |  1287   26.3   -281.7  -0.219   log-only 1H book 685
+EURCHF     0.00018 |    13   38.5      0.8      0.3   0.025     -0.2 |  1236   23.4   -853.7  -0.691   log-only CHF 1H buy 553
+EURAUD     0.00025 |     0                                           |  1199   23.3   -446.5  -0.372   log-only 1H book 1199
+EURNZD      0.0003 |    73   30.1      0.2     -2.5  -0.034     -5.1 |  1127   34.1   -486.3  -0.431   ATR_STOP<1.0 516
+EURCAD     0.00022 |     0                                           |  1231   23.2   -655.4  -0.532   not whitelisted 1092
+GBPJPY       0.025 |     0                                           |  1205   24.8   -351.2  -0.291   log-only 1H book 892
+GBPCHF      0.0002 |     0                                           |  1209   23.2   -797.8  -0.660   not whitelisted 1062
+GBPAUD     0.00028 |     0                                           |  1113   34.3   -401.8  -0.361   log-only 1H book 803
+GBPNZD     0.00039 |    31   35.5      3.7      2.4   0.078      1.1 |  1134   26.2   -549.9  -0.485   CT 4H 502
+GBPCAD      0.0003 |    65   32.3      0.7     -2.0  -0.030     -4.6 |  1765   25.9   -948.8  -0.538   CT 4H 558
+AUDJPY       0.018 |   113   46.0     53.8     50.1   0.443     46.4 |  1316   29.0   -134.3  -0.102   log-only 1H book 966
+AUDNZD     0.00025 |     0                                           |  1208   22.8   -921.1  -0.763   not whitelisted 1048
+AUDCAD      0.0002 |    49   20.4    -23.3    -25.2  -0.514    -27.1 |  1162   22.7   -792.4  -0.682   stop floor 1016
+AUDCHF      0.0002 |     0                                           |  1174   26.2   -704.3  -0.600   not whitelisted 1016
+NZDJPY       0.022 |     0                                           |  1147   28.7   -235.9  -0.206   log-only 1H book 1029
+NZDCAD     0.00026 |     9   55.6      6.3      6.0   0.662      5.6 |  1175   24.1   -959.2  -0.816   stop floor 1023
+NZDCHF     0.00026 |     6   33.3     -0.2     -0.4  -0.074     -0.7 |  1255   22.2  -1189.9  -0.948   log-only CHF 1H buy 630
+CADJPY       0.022 |     0                                           |  1116   28.1   -327.2  -0.293   log-only 1H book 967
+CADCHF     0.00022 |     0                                           |  1247   23.8   -997.9  -0.800   not whitelisted 1057
+CHFJPY       0.025 |     0                                           |  1179   26.0   -325.5  -0.276   log-only 1H book 1033
+XAUUSD         0.3 |   363   23.4     76.2     68.6   0.189     61.0 |  1026   25.5    202.0   0.197   CT 4H 483
 XAGUSD        0.03 |   213   33.8     55.5     47.2   0.222     39.0 |   718   24.2   -329.7  -0.459   stop floor 578
-NAS100        3.45 |   583   37.6    -46.8    -72.9  -0.125    -98.9 |   510   33.9   -117.7  -0.231   IDX wick>50% 426
+NAS100        3.45 |   584   37.7    -45.7    -72.2  -0.124    -98.8 |   509   34.0   -116.5  -0.229   IDX wick>50% 424
 US30             3 |   540   35.7    -86.2   -106.1  -0.196   -126.0 |   469   35.6   -142.0  -0.303   IDX wick>50% 469
 
 4. BLOCKED SIGNALS BY FIRST BLOCK REASON (replayed as if taken), 2x spread
 reason                                 n    TP%      R@2x     avg
-log-only 1H book                   10440   21.6   -2856.7  -0.274
-stop floor                          8308   20.8   -4824.6  -0.581
-not whitelisted                     5343   18.3   -3728.6  -0.698
-room<min                            5178   57.1   -1652.9  -0.319
-CT 4H                               1561   15.2    -650.6  -0.417
-log-only CHF 1H buy                 1195   12.6   -1327.6  -1.111
-ATR_STOP<1.0                        1176   17.9    -863.0  -0.734
-2H stop floor                        907   23.5    -368.1  -0.406
-IDX wick>50%                         895   36.4    -267.8  -0.299
-GBPUSD stop<0.75ATR                  468   16.0    -116.5  -0.249
-AUDUSD PD/ATR                        345   16.2    -143.4  -0.416
-XAU PD not with                      295   23.1     154.3   0.523
-2H room<min                          260   59.6       5.8   0.022
-4H stop floor                        214   23.4     -65.7  -0.307
-log-only 2H book                     173   27.7     -23.0  -0.133
-NZDUSD1H_TIME                        159   28.3      -1.8  -0.011
-log-only 4H book                     146   32.9       7.6   0.052
+log-only 1H book                   10273   21.3   -2820.8  -0.275
+stop floor                          8187   20.9   -4791.0  -0.585
+not whitelisted                     5275   18.1   -3731.2  -0.707
+room<min                            5205   57.8   -1568.2  -0.301
+CT 4H                               1543   15.0    -686.3  -0.445
+log-only CHF 1H buy                 1183   12.8   -1300.9  -1.100
+ATR_STOP<1.0                        1157   17.3    -910.9  -0.787
+IDX wick>50%                         893   36.5    -265.6  -0.297
+2H stop floor                        886   23.5    -345.7  -0.390
+GBPUSD stop<0.75ATR                  461   15.8    -139.7  -0.303
+AUDUSD PD/ATR                        382   15.2    -251.7  -0.659
+XAU PD not with                      294   23.1     155.3   0.528
+2H room<min                          260   59.2       5.2   0.020
+4H stop floor                        215   23.3     -66.9  -0.311
+log-only 2H book                     176   27.8     -20.5  -0.116
+NZDUSD1H_TIME                        156   28.2      -4.3  -0.027
 XAG not Lon+NY                       140   28.6       9.3   0.066
-4H room<min                           92   69.6      -4.1  -0.044
-EURJPY 8H vs daily EMA50              72    8.3     -41.0  -0.569
+log-only 4H book                     135   31.9       2.8   0.021
+4H room<min                           93   76.3       3.9   0.041
 NAS 8H low-vol                        72   18.1      15.2   0.211
 GBP NY/Fri                            71   47.9       1.0   0.013
-STALE past no-entry line              58   63.8       7.5   0.129
-GBPUSD not Tue-Thu                    45   22.2     -17.7  -0.393
+EURJPY 8H vs daily EMA50              65   12.3     -21.4  -0.330
+STALE past no-entry line              56   60.7       5.9   0.106
+GBPUSD not Tue-Thu                    44   22.7     -13.5  -0.307
 XAU 2H PT-Friday                      43   48.8      33.9   0.788
-NAS 8H prior day against              10   10.0      -3.8  -0.384
-EURJPY 8H daily EMA50 n/a              6   33.3       5.8   0.966
-8H stop floor                          5   20.0      -2.9  -0.581
-(not replayable: 18, of which labelled QUALIFIED: 0 - see note on the bypass bug in section 8)
+NAS 8H prior day against              11    9.1      -4.9  -0.442
+EURJPY 8H daily EMA50 n/a              7   42.9      10.8   1.541
+8H stop floor                          4   25.0      -0.2  -0.048
+(not replayable: 10, of which labelled QUALIFIED: 0)
 
 5. CONTROLS (2x spread) - what the same stops and targets score with no directional information
-  qualified as traded:                    n=2359  avg -0.011R  total -26.7R  TP% 33.3
-  same entries, every direction flipped:  n=2359  avg -0.071R  total -166.9R   (stop and target mirrored around the entry)
-  same entries, coin-flip direction x2000: avg -0.042R, sd of the average 0.029; the real book sits at the 86th percentile
-  random entry bars, coin-flip side, same stop distance and target multiple, x200: avg -0.075R, sd 0.034, TP% 31.4;
-     the real book sits at the 96th percentile of these 200 no-edge runs (range -0.167 .. +0.005)
-  blocked as signalled: avg -0.444R; blocked flipped: avg -0.482R
-  ALL P3 signals (no rules): n=40036 avg -0.418R; flipped avg -0.458R   -> the raw pattern, before any of the per-symbol rules
+  qualified as traded:                    n=2349  avg -0.003R  total -6.1R  TP% 33.7
+  same entries, every direction flipped:  n=2349  avg -0.077R  total -181.6R   (stop and target mirrored around the entry)
+  same entries, coin-flip direction x2000: avg -0.040R, sd of the average 0.029; the real book sits at the 90th percentile
+  random entry bars, coin-flip side, same stop distance and target multiple, x200: avg -0.077R, sd 0.037, TP% 31.4;
+     the real book sits at the 99th percentile of these 200 no-edge runs (range -0.176 .. +0.029)
+  blocked as signalled: avg -0.448R; blocked flipped: avg -0.473R
+  ALL P3 signals (no rules): n=39636 avg -0.421R; flipped avg -0.450R   -> the raw pattern, before any of the per-symbol rules
 
 6. COMPARISON WITH THE HEADER CLAIM (v78 gate, 2x spread, Dukascopy, 2025-26: n=2064, 32.1% winners, +438.61R, 4.136 trades/day)
                               trades  tr/day    TP%  avg R @2x   total R
 header v78, 2025-26             2064    4.14   32.1     +0.213    +438.6
-this replay (v90), 2025-26      1886    3.77   33.4     -0.002      -4.6   95% interval of avg (weeks resampled) [-0.087, +0.085]
-this replay (v90), all          2359    3.24   33.3     -0.011     -26.7   95% interval of avg (weeks resampled) [-0.086, +0.067]
-  Header at 1x/3x is not stated for v78. This replay 2025-26: 1x +0.032R, 2x -0.002R, 3x -0.036R
+this replay (v90), 2025-26      1883    3.77   33.7     +0.005      +8.5   95% interval of avg (weeks resampled) [-0.081, +0.089]
+this replay (v90), all          2349    3.22   33.7     -0.003      -6.1   95% interval of avg (weeks resampled) [-0.079, +0.075]
+  Header at 1x/3x is not stated for v78. This replay 2025-26: 1x +0.039R, 2x +0.005R, 3x -0.030R
   Not like for like: v90 has cut many books since v78 (11 1H books + CHF buys are log-only now), the header book may include rules
   that only the Python scanner has, and the header is Dukascopy spot while this is Yahoo (futures for gold / silver / indices).
 
 7. SENSITIVITY (qualified, 2x spread) - readings that were ambiguous, shown both ways
-as labelled (overlaps kept)         2359   33.3   33.5      58.1   0.025     -26.7  -0.011    -111.5  -0.047    3.24
-one open trade per symbol+book      1667   33.5   33.7      27.3   0.016     -31.1  -0.019     -89.4  -0.054    2.29
-fill at next bar open (1H path)     2350                                      -5.1  -0.002   (same stop / target prices, R on the new risk)
-pivot ties strict both sides        2336   33.2   33.5      54.2   0.023     -28.6  -0.012    -111.5  -0.048    3.20
-NAS 8H: low-vol REQUIRED            2365   33.6   33.7     104.7   0.044      19.7   0.008     -65.4  -0.028    3.24
-FX only (no futures proxies)         659   32.8   33.1      60.4   0.092      37.4   0.057      14.5   0.022    0.90
-indices only (NQ / YM futures)      1123   36.7   37.0    -133.0  -0.118    -179.0  -0.159    -224.9  -0.200    1.54
-metals only (GC / SI futures)        577   27.2   27.4     130.7   0.226     114.8   0.199      98.9   0.171    0.79
+as labelled (overlaps kept)         2349   33.7   33.9      79.3   0.034      -6.1  -0.003     -91.6  -0.039    3.22
+one open trade per symbol+book      1679   34.1   34.2      60.9   0.036       1.3   0.001     -58.3  -0.035    2.30
+fill at next bar open (1H path)     2340                                      15.6   0.007   (same stop / target prices, R on the new risk)
+pivot ties strict both sides        2325   33.6   33.9      76.7   0.033      -6.6  -0.003     -89.8  -0.039    3.19
+NAS 8H: low-vol REQUIRED            2356   34.0   34.1     124.9   0.053      39.2   0.017     -46.5  -0.020    3.23
+FX only (no futures proxies)         649   34.1   34.4      79.5   0.122      56.4   0.087      33.2   0.051    0.89
+indices only (NQ / YM futures)      1124   36.7   37.0    -131.9  -0.117    -178.3  -0.159    -224.8  -0.200    1.54
+metals only (GC / SI futures)        576   27.3   27.4     131.7   0.229     115.8   0.201     100.0   0.174    0.79
+  metals buys                        313   29.1   29.1      81.0   0.259      72.2   0.231      63.3   0.202    0.43
+  metals sells                       263   25.1   25.5      50.7   0.193      43.7   0.166      36.7   0.140    0.36
+all except indices                  1225   30.9   31.1     211.2   0.172     172.2   0.141     133.2   0.109    1.68
+    all except indices: 95% interval of the 2x average (weeks resampled) [+0.023, +0.266]; flipped-direction control -0.081R
+    FX only: flipped -0.068R | metals: flipped -0.096R, blocked metal signals as signalled -0.073R | indices: flipped -0.073R
+    (these splits were looked at AFTER seeing the result; they describe where the R came from, they are not a test)
 
 7b. APPENDIX - the same code on 15m / 30m charts, last 60 trading days only (tiny sample, not part of the headline)
                                        n    TP%   win%      R@1x     avg      R@2x     avg      R@3x     avg  tr/day
-30m qualified                        246   32.1   32.1       1.4   0.006      -9.4  -0.038     -20.2  -0.082    4.10
-30m blocked                         5802   23.0   21.1   -2065.1  -0.356   -3649.4  -0.629   -5233.8  -0.902   96.70
-15m qualified                        403   34.2   34.5       5.2   0.013     -15.9  -0.040     -37.1  -0.092    6.72
-15m blocked                        11486   19.8   18.0   -5923.6  -0.516  -10188.2  -0.887  -14452.8  -1.258  191.43
+30m qualified                        246   32.1   32.1       0.7   0.003     -10.1  -0.041     -20.9  -0.085    4.10
+30m blocked                         5772   23.1   21.2   -1984.5  -0.344   -3545.2  -0.614   -5105.8  -0.885   96.20
+15m qualified                        403   34.2   34.5       3.8   0.009     -17.3  -0.043     -38.5  -0.095    6.72
+15m blocked                        11436   19.7   17.9   -5938.3  -0.519  -10166.3  -0.889  -14394.2  -1.259  190.60
 
 8. WHAT WAS PORTED, WHAT WAS ASSUMED, AND WHAT IS WRONG IN THE PINE ITSELF
 Ported 1:1 from the Pine text (lines 1481-2086): the P3 swing detector (2 bars each side), the 1H path (entry = confirm bar close, stop = swing 3,
@@ -150,6 +156,8 @@ Assumptions (every one):
   f. Yahoo futures GC / SI / NQ / YM stand in for XAUUSD / XAGUSD / NAS100 / US30; price floors (3.0, 6.0, 0.45, 34.5) applied to futures prices as is.
   g. Prescan input left at 'any' (its default). EXECUTE_MODE has no effect in v90.
   h. A gap through the target is filled at the target, not better.
+  i. Yahoo's stub bar at Friday 17:00 New York (not on a TradingView FX chart) is dropped; otherwise it becomes a fake one-bar 'prior day' every Monday.
+     lab.py's bad-tick filter (bar range > 25x the rolling median) is kept.
 Could NOT be ported (not in the Pine; the header says they live only in the Python scanner): per-currency / account-aware cap, held-symbol rule,
   'add allowlist', live room re-check, the Jimmy prescan file, anything the scanner does with live positions. Section 7 shows a one-trade-per-
   symbol+book version as a rough stand-in for 'held symbol'. So the header numbers and this replay are not the same book.
@@ -162,8 +170,9 @@ Problems found in the Pine logic itself:
      different signal from the one shown on history. Also the label only appears at the CLOSE of the 1H bar whose OPEN is the entry price: a chart
      user is one hour late against the price shown (fill optimism on the chart; the scanner may fill at the open by itself).
   3. Entry = close of the confirm bar with zero slippage, and after a Friday close the real fill is Sunday's open. Section 7 shows next-open fills.
-  4. MINSTOP bypass bug: for GBPCAD / GBPNZD / XAGUSD a signal whose price has already gone THROUGH the stop (room n/a) is un-blocked by the bypass
+  4. MINSTOP bypass hole: for GBPCAD / GBPNZD / XAGUSD a signal whose price has already gone THROUGH the stop (room n/a) is un-blocked by the bypass
      when the 'stop distance' is big, and then nothing re-blocks it, so the script can print QUAL with the stop on the wrong side of the entry.
+     It did not happen in this data (0 cases); it is a latent bug, not a source of error in these numbers.
   5. XAU 2H: room minimum 2.0R with a 2R fallback target makes the rounded no-entry-past line equal the entry; rounding to 2 dp then blocks or
      passes these signals by float noise.
   6. No look-ahead found in the 1H path: pivots are used 2 bars late, daily values use [1] with lookahead_on (the safe form), 4H values are closed bars.

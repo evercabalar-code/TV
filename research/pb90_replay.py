@@ -145,7 +145,7 @@ def main():
     pr("4. BLOCKED SIGNALS BY FIRST BLOCK REASON (replayed as if taken), 2x spread")
     pr(f"{'reason':<34}{'n':>6}{'TP%':>7}{'R@2x':>10}{'avg':>8}")
     for w, d in sorted(B.groupby("why"), key=lambda x: -len(x[1])): pr(f"{w:<34}{len(d):>6}{100 * (d.res == 1).mean():>7.1f}{d.R2.sum():>10.1f}{d.R2.mean():>8.3f}")
-    bad = df[~df.sim_ok]; pr(f"(not replayable: {len(bad)}, of which labelled QUALIFIED: {int(bad.qual.sum())} - see note on the bypass bug in section 8)")
+    bad = df[~df.sim_ok]; pr(f"(not replayable: {len(bad)}, of which labelled QUALIFIED: {int(bad.qual.sum())})")
     pr("")
     pr("5. CONTROLS (2x spread) - what the same stops and targets score with no directional information")
     rf = np.random.default_rng(11); x = Q.R2.values; f = Q.F2.values
@@ -179,6 +179,11 @@ def main():
     nx = Q[~Q.sym.isin(["XAUUSD", "XAGUSD", "NAS100", "US30"])]; pr(line(nx, "FX only (no futures proxies)", tdays(t0, t1)))
     ix = Q[Q.sym.isin(["NAS100", "US30"])]; pr(line(ix, "indices only (NQ / YM futures)", tdays(t0, t1)))
     mx = Q[Q.sym.isin(["XAUUSD", "XAGUSD"])]; pr(line(mx, "metals only (GC / SI futures)", tdays(t0, t1)))
+    pr(line(mx[mx.side > 0], "  metals buys", tdays(t0, t1))); pr(line(mx[mx.side < 0], "  metals sells", tdays(t0, t1)))
+    xi = Q[~Q.sym.isin(["NAS100", "US30"])]; cx = block_boot_weeks(xi); pr(line(xi, "all except indices", tdays(t0, t1)))
+    pr(f"    all except indices: 95% interval of the 2x average (weeks resampled) [{cx[0]:+.3f}, {cx[1]:+.3f}]; flipped-direction control {xi.F2.mean():+.3f}R")
+    pr(f"    FX only: flipped {nx.F2.mean():+.3f}R | metals: flipped {mx.F2.mean():+.3f}R, blocked metal signals as signalled {B[B.sym.isin(['XAUUSD', 'XAGUSD'])].R2.mean():+.3f}R | indices: flipped {ix.F2.mean():+.3f}R")
+    pr("    (these splits were looked at AFTER seeing the result; they describe where the R came from, they are not a test)")
     pr("")
     pr("7b. APPENDIX - the same code on 15m / 30m charts, last 60 trading days only (tiny sample, not part of the headline)")
     pr(HDR)
@@ -205,6 +210,8 @@ Assumptions (every one):
   f. Yahoo futures GC / SI / NQ / YM stand in for XAUUSD / XAGUSD / NAS100 / US30; price floors (3.0, 6.0, 0.45, 34.5) applied to futures prices as is.
   g. Prescan input left at 'any' (its default). EXECUTE_MODE has no effect in v90.
   h. A gap through the target is filled at the target, not better.
+  i. Yahoo's stub bar at Friday 17:00 New York (not on a TradingView FX chart) is dropped; otherwise it becomes a fake one-bar 'prior day' every Monday.
+     lab.py's bad-tick filter (bar range > 25x the rolling median) is kept.
 Could NOT be ported (not in the Pine; the header says they live only in the Python scanner): per-currency / account-aware cap, held-symbol rule,
   'add allowlist', live room re-check, the Jimmy prescan file, anything the scanner does with live positions. Section 7 shows a one-trade-per-
   symbol+book version as a rough stand-in for 'held symbol'. So the header numbers and this replay are not the same book.
@@ -217,8 +224,9 @@ Problems found in the Pine logic itself:
      different signal from the one shown on history. Also the label only appears at the CLOSE of the 1H bar whose OPEN is the entry price: a chart
      user is one hour late against the price shown (fill optimism on the chart; the scanner may fill at the open by itself).
   3. Entry = close of the confirm bar with zero slippage, and after a Friday close the real fill is Sunday's open. Section 7 shows next-open fills.
-  4. MINSTOP bypass bug: for GBPCAD / GBPNZD / XAGUSD a signal whose price has already gone THROUGH the stop (room n/a) is un-blocked by the bypass
+  4. MINSTOP bypass hole: for GBPCAD / GBPNZD / XAGUSD a signal whose price has already gone THROUGH the stop (room n/a) is un-blocked by the bypass
      when the 'stop distance' is big, and then nothing re-blocks it, so the script can print QUAL with the stop on the wrong side of the entry.
+     It did not happen in this data (0 cases); it is a latent bug, not a source of error in these numbers.
   5. XAU 2H: room minimum 2.0R with a 2R fallback target makes the rounded no-entry-past line equal the entry; rounding to 2 dp then blocks or
      passes these signals by float noise.
   6. No look-ahead found in the 1H path: pivots are used 2 bars late, daily values use [1] with lookahead_on (the safe form), 4H values are closed bars.

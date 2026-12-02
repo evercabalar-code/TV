@@ -116,15 +116,24 @@ def clock(t):
     # dayofweek in Pine numbering: Sunday=1 ... Friday=6, Saturday=7
 
 
+def load_tv(src, tf):
+    """lab.load, minus bars that a TradingView FX chart does not have: Yahoo carries a stub bar opening at Friday 17:00 New York (and a few
+    weekend bars). With the 17:00 NY day roll they would form a fake one-bar 'Saturday' that becomes Monday's prior day and pollutes the
+    daily ATR / EMA. Bars whose (New York time + 7h) falls on Saturday or Sunday are dropped. Data cleaning only; no rule is touched."""
+    d = load(src, tf); nyn = clock(d.t.values.astype(np.int64))[0]
+    dow = pd.to_datetime(pd.Series(nyn + 7 * 3600), unit="s").dt.dayofweek.values
+    return d[dow < 5].reset_index(drop=True)
+
+
 class Sym:
     """All per-bar inputs the live layer needs for one symbol on one chart timeframe (1h, 30m or 15m)."""
     def __init__(self, sym, tf="1h", tie=0):
         self.sym, self.tf, self.tie = sym, tf, tie; self.dur = TFSEC[tf]
         src = SRC.get(sym, sym)
-        d = load(src, tf); self.d = d
+        d = load_tv(src, tf); self.d = d
         self.t = d.t.values.astype(np.int64); self.o = d.o.values.astype(float); self.h = d.h.values.astype(float)
         self.l = d.l.values.astype(float); self.c = d.c.values.astype(float); N = len(d); self.N = N
-        b = d if tf == "1h" else load(src, "1h"); self.b = b            # 1H base for 4H / daily context
+        b = d if tf == "1h" else load_tv(src, "1h"); self.b = b            # 1H base for 4H / daily context
         self.nyn, self.nyh, self.nym, _, _, _ = clock(self.t)
         _, self.c_nyh, _, self.c_nydow, self.c_lah, self.c_ladow = clock(self.t + self.dur)   # fields of time_close
         _, _, _, _, _, self.o_ladow = clock(self.t)                                           # fields of time (bar open)
