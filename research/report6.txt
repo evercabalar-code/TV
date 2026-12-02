@@ -2,8 +2,8 @@ v28 REPLAY - 32 instruments (28 FX + gold, silver, Nasdaq, Dow). History: 15m/30
 
 1. THE FUNNEL: of every first-return probe candle (origin found, first return, wick in and close back), how many pass each gate ON ITS OWN, and all together
    pair weeks probes  swept triggers |     htf     amd   outer  stop40   cost5    roll |   ALL per week
-  1h-5m    12   2210    231     1978 |     38%     94%     72%      1%      5%     92% |     2     0.17
- 4h-15m    12    574     50      524 |     37%     96%     83%      2%      8%     92% |     4     0.34
+  1h-5m    12   2216    231     1984 |     38%     94%     72%      1%      5%     92% |     2     0.17
+ 4h-15m    12    577     51      526 |     37%     96%     83%      2%      8%     92% |     4     0.34
   d-30m    11     49      1       48 |     27%    100%     94%      0%      6%     98% |     0     0.00
    d-1h   142    719     58      661 |     14%     98%     89%      6%     15%     96% |     5     0.04
    w-4h   122    121      3      118 |      1%    100%     94%     15%     29%    100% |     0     0.00
@@ -11,27 +11,27 @@ v28 REPLAY - 32 instruments (28 FX + gold, silver, Nasdaq, Dow). History: 15m/30
 2. WHY stop40 REJECTS: the stop is the probe candle's wick + 0.1 ATR of the ENTRY timeframe; the rule demands 40x spread. Stop size in spreads at the trigger:
    pair  median    25%    75%    90%  >=40x  >=20x  >=10x   median stop in entry-TF ATR
   1h-5m     3.0    3.0    5.7   11.3     1%     5%    12%   0.92
- 4h-15m     4.2    3.0    8.2   16.6     2%     8%    19%   0.71
+ 4h-15m     4.2    3.0    8.2   16.5     2%     8%    19%   0.71
   d-30m     4.6    3.0    8.3   15.7     0%     6%    25%   0.58
    d-1h     6.5    3.6   13.1   24.9     6%    15%    33%   0.52
    w-4h     9.0    5.7   22.9   66.1    15%    29%    44%   0.41
 
 3. WHAT EACH GATE KEEPS OUT: result of the trades it passes vs the trades it rejects (2R target, 13:45 PT flat, net of cost; n, win%, avg R, t)
    pair    gate |                     PASSES |                    REJECTS
-  1h-5m     htf |   761  35.2%  -0.338  -4.5 |  1217  31.5%  -0.433  -6.6
-  1h-5m     amd |  1866  33.7%  -0.383  -6.3 |   112  19.6%  -0.616  -5.9
-  1h-5m   outer |  1418  33.4%  -0.413  -6.7 |   560  31.8%  -0.354  -3.8
-  1h-5m  stop40 |    28  25.0%  -0.362  -2.5 |  1950  33.0%  -0.397  -6.5
-  1h-5m   cost5 |    95  36.8%  -0.158  -1.0 |  1883  32.7%  -0.408  -6.5
-  1h-5m    roll |  1827  32.1%  -0.428  -7.2 |   151  43.0%  -0.010  -0.1
-  1h-5m     ALL |     2                      |  1976  32.9%  -0.397  -6.6   all triggers, no gates:   1978  32.9%  -0.396  -6.6
- 4h-15m     htf |   195  35.9%  -0.294  -2.3 |   329  33.4%  -0.355  -4.8
- 4h-15m     amd |   501  35.1%  -0.319  -4.3 |    23  17.4%  -0.619  -2.3
- 4h-15m   outer |   434  32.7%  -0.375  -4.7 |    90  42.2%  -0.130  -1.6
- 4h-15m  stop40 |    11  36.4%  -0.223  -0.5 |   513  34.3%  -0.335  -4.7
- 4h-15m   cost5 |    40  47.5%  +0.058  +0.3 |   484  33.3%  -0.365  -4.4
- 4h-15m    roll |   481  33.1%  -0.372  -5.9 |    43  48.8%  +0.109  +0.5
- 4h-15m     ALL |     4                      |   520  34.2%  -0.339  -4.9   all triggers, no gates:    524  34.4%  -0.333  -4.7
+  1h-5m     htf |   761  35.2%  -0.338  -4.5 |  1223  31.4%  -0.435  -6.7
+  1h-5m     amd |  1872  33.7%  -0.384  -6.4 |   112  19.6%  -0.616  -5.9
+  1h-5m   outer |  1424  33.3%  -0.415  -6.8 |   560  31.8%  -0.354  -3.8
+  1h-5m  stop40 |    28  25.0%  -0.362  -2.5 |  1956  33.0%  -0.398  -6.6
+  1h-5m   cost5 |    95  36.8%  -0.158  -1.0 |  1889  32.7%  -0.410  -6.6
+  1h-5m    roll |  1833  32.0%  -0.429  -7.3 |   151  43.0%  -0.009  -0.1
+  1h-5m     ALL |     2                      |  1982  32.8%  -0.398  -6.7   all triggers, no gates:   1984  32.9%  -0.397  -6.7
+ 4h-15m     htf |   196  35.7%  -0.300  -2.4 |   330  33.3%  -0.358  -4.8
+ 4h-15m     amd |   503  35.0%  -0.323  -4.5 |    23  17.4%  -0.619  -2.3
+ 4h-15m   outer |   436  32.6%  -0.379  -4.9 |    90  42.2%  -0.130  -1.6
+ 4h-15m  stop40 |    11  36.4%  -0.223  -0.5 |   515  34.2%  -0.339  -4.9
+ 4h-15m   cost5 |    40  47.5%  +0.058  +0.3 |   486  33.1%  -0.369  -4.6
+ 4h-15m    roll |   483  32.9%  -0.376  -6.1 |    43  48.8%  +0.110  +0.5
+ 4h-15m     ALL |     4                      |   522  34.1%  -0.342  -5.1   all triggers, no gates:    526  34.2%  -0.336  -4.8
   d-30m     htf |    13  38.5%  -0.416  -0.9 |    35  48.6%  +0.075  +0.4
   d-30m     amd |    48  45.8%  -0.058  -0.3 |     0                     
   d-30m   outer |    45  42.2%  -0.084  -0.4 |     3                     
@@ -57,21 +57,21 @@ v28 REPLAY - 32 instruments (28 FX + gold, silver, Nasdaq, Dow). History: 15m/30
 4. LIVE CONFIG and ONE-AT-A-TIME relaxations (trades per week across all 32 instruments; net avg R with 13:45 flat | letting it run)
    pair config                                 n  /week   win%    flat     t     run
   1h-5m LIVE (all gates)                       2   0.17
-  1h-5m stop >= 20x instead of 40x            17   1.43  41.2%  -0.144  -0.3  -0.144
-  1h-5m no stop40 (cost5 keeps >= 20x)        17   1.43  41.2%  -0.144  -0.3  -0.144
-  1h-5m no stop gates at all                 579  48.63  34.7%  -0.378  -5.4  -0.356
+  1h-5m stop >= 20x instead of 40x            17   1.42  41.2%  -0.144  -0.3  -0.144
+  1h-5m no stop40 (cost5 keeps >= 20x)        17   1.42  41.2%  -0.144  -0.3  -0.144
+  1h-5m no stop gates at all                 579  48.47  34.7%  -0.378  -5.4  -0.356
   1h-5m no outer-20% gate                     11   0.92  36.4%  -0.182  -0.5  -0.205
   1h-5m no AMD gate                            2   0.17
   1h-5m no D+4H structure gate                 5   0.42  20.0%  -0.419  -0.6  -0.419
-  1h-5m no gates                            1978 166.15  32.9%  -0.396  -6.6  -0.410
+  1h-5m no gates                            1984 166.07  32.9%  -0.397  -6.7  -0.411
  4h-15m LIVE (all gates)                       4   0.34  50.0%  +0.475  +0.5  +0.475
  4h-15m stop >= 20x instead of 40x             7   0.59  57.1%  +0.462  +0.9  +0.249
  4h-15m no stop40 (cost5 keeps >= 20x)         7   0.59  57.1%  +0.462  +0.9  +0.249
- 4h-15m no stop gates at all                 155  13.09  31.6%  -0.404  -2.6  -0.420
+ 4h-15m no stop gates at all                 156  13.13  31.4%  -0.410  -2.7  -0.426
  4h-15m no outer-20% gate                      4   0.34  50.0%  +0.475  +0.5  +0.475
  4h-15m no AMD gate                            5   0.42  40.0%  +0.174  +0.2  +0.174
  4h-15m no D+4H structure gate                 5   0.42  40.0%  +0.173  +0.2  +0.173
- 4h-15m no gates                             524  44.25  34.4%  -0.333  -4.7  -0.350
+ 4h-15m no gates                             526  44.27  34.2%  -0.336  -4.8  -0.354
   d-30m LIVE (all gates)                       0   0.00
   d-30m stop >= 20x instead of 40x             0   0.00
   d-30m no stop40 (cost5 keeps >= 20x)         0   0.00
@@ -98,22 +98,22 @@ v28 REPLAY - 32 instruments (28 FX + gold, silver, Nasdaq, Dow). History: 15m/30
    w-4h no gates                             118   0.97  33.1%  -0.362  -3.4  -0.287
 
 5. Does the probe candle itself work? hit rate of +1R / +2R before the stop, all triggers, no session rule (coin flip: 50% / 33%)
-  1h-5m: reached +1R 48.8%   reached +2R 32.0%   avg cost per trade 0.353R   n=1978
- 4h-15m: reached +1R 48.9%   reached +2R 31.9%   avg cost per trade 0.299R   n=524
+  1h-5m: reached +1R 48.8%   reached +2R 32.0%   avg cost per trade 0.353R   n=1984
+ 4h-15m: reached +1R 48.9%   reached +2R 31.7%   avg cost per trade 0.299R   n=526
   d-30m: reached +1R 52.1%   reached +2R 37.5%   avg cost per trade 0.297R   n=48
    d-1h: reached +1R 45.4%   reached +2R 32.5%   avg cost per trade 0.236R   n=661
    w-4h: reached +1R 39.8%   reached +2R 29.7%   avg cost per trade 0.176R   n=118
 
 6. REDESIGN: same origin / first-return / probe candle, but the stop sits beyond the ORIGIN by 0.5 ATR of the bias timeframe (level-sized, not wick-sized)
    gates: D+4H structure, AMD, outer 20%, rollover, stop >= 20x spread.  n, trades/week, stop in spreads (median), then net avg R: 1R flat | 1R run | 2R flat | 2R run, t on 2R-run
-  1h-5m all triggers, no gates      1978 166.15      9x  -0.155  -0.177  -0.176  -0.195  -2.5   win@1R 49%  pass 20x: 14%  40x: 6%
-  1h-5m stop >= 20x only             271  22.76     37x  -0.121  -0.160  -0.098  -0.108  -1.2   win@1R 44%  pass 20x: 14%  40x: 6%
-  1h-5m all gates + stop >= 20x       71   5.96     40x  -0.172  -0.159  -0.145  -0.089  -0.4   win@1R 45%  pass 20x: 14%  40x: 6%
- 4h-15m all triggers, no gates       524  44.25     17x  -0.039  -0.031  -0.079  -0.141  -2.1   win@1R 52%  pass 20x: 37%  40x: 13%
- 4h-15m stop >= 20x only             196  16.55     29x  -0.042  -0.035  -0.052  -0.050  -0.4   win@1R 51%  pass 20x: 37%  40x: 13%
- 4h-15m all gates + stop >= 20x       58   4.90     29x  -0.126  +0.024  -0.118  -0.062  -0.3   win@1R 53%  pass 20x: 37%  40x: 13%
-  d-30m all triggers, no gates        48   4.50     31x  -0.005  -0.208  -0.022  -0.150  -1.0   win@1R 42%  pass 20x: 94%  40x: 38%
-  d-30m stop >= 20x only              45   4.22     32x  -0.028  -0.193  -0.046  -0.154  -1.0   win@1R 42%  pass 20x: 94%  40x: 38%
+  1h-5m all triggers, no gates      1984 166.07      9x  -0.153  -0.176  -0.173  -0.192  -2.5   win@1R 50%  pass 20x: 14%  40x: 6%
+  1h-5m stop >= 20x only             272  22.77     37x  -0.118  -0.157  -0.091  -0.102  -1.2   win@1R 44%  pass 20x: 14%  40x: 6%
+  1h-5m all gates + stop >= 20x       71   5.94     40x  -0.172  -0.159  -0.145  -0.089  -0.4   win@1R 45%  pass 20x: 14%  40x: 6%
+ 4h-15m all triggers, no gates       526  44.27     17x  -0.040  -0.032  -0.079  -0.142  -2.2   win@1R 52%  pass 20x: 37%  40x: 13%
+ 4h-15m stop >= 20x only             196  16.49     29x  -0.042  -0.035  -0.052  -0.050  -0.4   win@1R 51%  pass 20x: 37%  40x: 13%
+ 4h-15m all gates + stop >= 20x       58   4.88     29x  -0.126  +0.024  -0.118  -0.062  -0.3   win@1R 53%  pass 20x: 37%  40x: 13%
+  d-30m all triggers, no gates        48   4.50     31x  -0.005  -0.208  -0.022  -0.144  -0.9   win@1R 42%  pass 20x: 94%  40x: 38%
+  d-30m stop >= 20x only              45   4.22     32x  -0.028  -0.193  -0.046  -0.147  -0.9   win@1R 42%  pass 20x: 94%  40x: 38%
   d-30m all gates + stop >= 20x       10   0.94     31x  -0.223  -0.244  -0.217  -0.144  -0.3   win@1R 40%  pass 20x: 94%  40x: 38%
    d-1h all triggers, no gates       661   4.65     37x  -0.040  -0.016  -0.048  -0.040  -0.6   win@1R 51%  pass 20x: 93%  40x: 46%
    d-1h stop >= 20x only             615   4.33     39x  -0.034  -0.018  -0.043  -0.045  -0.6   win@1R 51%  pass 20x: 93%  40x: 46%
